@@ -15,7 +15,7 @@ export function AccountDialog({ session, onClose, onChanged }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [retryAt, setRetryAt] = useState(0)
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   const signedIn = session.user?.authenticated
   const linking = Boolean(session.linkingEmail)
   const remaining = Math.max(0, Math.ceil((retryAt - now) / 1000))

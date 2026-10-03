@@ -152,7 +152,7 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
       .insertInto('products')
       .values(row)
       .onConflict((oc) =>
-        oc.column('product_url').doUpdateSet(({ ref }) => {
+        oc.column('product_url').doUpdateSet(() => {
           // Everything except the immutable identity columns. first_seen_at is
           // deliberately preserved so "new arrival" stays meaningful across runs.
           //

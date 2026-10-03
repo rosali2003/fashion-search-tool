@@ -181,7 +181,7 @@ export async function runEval(cases: GoldenCase[]): Promise<{ summary: EvalSumma
   for (const c of cases) results.push(await runCase(c))
 
   const bySlice: EvalSummary['perSlice'] = {}
-  for (const slice of [...new Set(cases.map((c) => c.slice))]) {
+  for (const slice of new Set(cases.map((c) => c.slice))) {
     const rs = results.filter((r) => r.slice === slice)
     bySlice[slice] = {
       n: rs.length,

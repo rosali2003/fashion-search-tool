@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync, createWriteStream } from 'fs'
+import { writeFileSync, mkdirSync } from 'fs'
 import path from 'path'
 import type { ScrapedProduct } from './types.js'
 
@@ -65,7 +65,7 @@ export async function downloadImages(
       } else {
         console.warn(`  ✗ image ${i + 1} HTTP ${res.status}: ${urls[i]}`)
       }
-    } catch (e) {
+    } catch {
       console.warn(`  ✗ image ${i + 1} failed: ${urls[i]}`)
     }
 
@@ -115,7 +115,7 @@ export async function downloadImagesViaPage(
       } else {
         console.warn(`  ✗ image ${i + 1} failed: ${urls[i]}`)
       }
-    } catch (e) {
+    } catch {
       console.warn(`  ✗ image ${i + 1} error: ${urls[i]}`)
     }
 

@@ -156,7 +156,7 @@ export function normalizeProduct(
     description_clean: bodyText,
     material_clean: material.clean,
     fiber_names: material.fiberNames,
-    fabric: [...new Set([...material.fabric])],
+    fabric: [...new Set(material.fabric)],
     resolved,
     vision: null,
     size_range: p.size_range ?? [],

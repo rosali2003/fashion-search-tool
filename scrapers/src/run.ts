@@ -56,7 +56,7 @@ for (const brand of brands) {
       stdio: 'inherit',
       cwd: scrapersRoot,
     })
-  } catch (e) {
+  } catch {
     console.error(`Scraper for ${brand} failed — continuing with next brand`)
   }
 }

@@ -27,6 +27,8 @@ export async function fetchSession(): Promise<AuthSession> {
 async function authMutation(path: string, body: object = {}, method = 'POST'): Promise<void> {
   sessionVersion++
   await json(await fetch(`/api/auth/${path}`, {
+    // `method` is always a mutating verb here; the rule misreads the variable as GET.
+    // oxlint-disable-next-line unicorn/no-invalid-fetch-options
     method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   }))
   sessionVersion++
