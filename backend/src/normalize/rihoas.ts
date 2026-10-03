@@ -22,9 +22,25 @@ import type { ParsedMaterial } from './material.js'
 
 /** Every key observed in the corpus, longest first so "Sleeve Length" beats "Sleeve". */
 const KEYS = [
-  'Back Neckline', 'Fabric Stretch', 'Sleeve Length', 'Sleeve Type', 'Pattern Type',
-  'Dress Type', 'Embellishment', 'Silhouette', 'Neckline', 'Occasion', 'Material',
-  'Season', 'Fabric', 'Lining', 'Waist', 'Style', 'Length', 'Fit', 'Type',
+  'Back Neckline',
+  'Fabric Stretch',
+  'Sleeve Length',
+  'Sleeve Type',
+  'Pattern Type',
+  'Dress Type',
+  'Embellishment',
+  'Silhouette',
+  'Neckline',
+  'Occasion',
+  'Material',
+  'Season',
+  'Fabric',
+  'Lining',
+  'Waist',
+  'Style',
+  'Length',
+  'Fit',
+  'Type',
 ].sort((a, b) => b.length - a.length)
 
 const KEY_RE = new RegExp(`(${KEYS.join('|')})\\s*:`, 'gi')
@@ -46,7 +62,10 @@ export function parseKV(description: string): RihoasKV {
     const end = i + 1 < marks.length ? marks[i + 1].at : description.length
     let value = description.slice(mark.at + mark.len, end)
     // Trim the list separator that precedes the next key, plus stray dashes.
-    value = value.replace(/[\s-]+$/, '').replace(/^[\s-]+/, '').trim()
+    value = value
+      .replace(/[\s-]+$/, '')
+      .replace(/^[\s-]+/, '')
+      .trim()
     if (value) out[mark.key] = value
   })
 
@@ -54,123 +73,274 @@ export function parseKV(description: string): RihoasKV {
 }
 
 const splitList = (v: string): string[] =>
-  v.split(/[,/]/).map((s) => s.trim()).filter(Boolean)
+  v
+    .split(/[,/]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
 
 const NECKLINE_MAP: Record<string, string> = {
-  'v neck': 'v-neck', 'v-neck': 'v-neck', 'deep v neck': 'plunge', 'plunging': 'plunge',
-  'square neck': 'square', square: 'square',
-  'sweetheart neck': 'sweetheart', sweetheart: 'sweetheart',
-  'round neck': 'crew', round: 'crew', 'crew neck': 'crew', 'o neck': 'crew',
-  'boat neck': 'boat', bateau: 'boat',
-  'scoop neck': 'scoop', scoop: 'scoop', 'u neck': 'u-neck',
-  halter: 'halter', 'halter neck': 'halter',
-  strapless: 'strapless', bandeau: 'strapless', tube: 'strapless',
-  'off shoulder': 'off-shoulder', 'off the shoulder': 'off-shoulder',
-  'one shoulder': 'one-shoulder', asymmetrical: 'one-shoulder',
-  turtle: 'turtleneck', 'turtle neck': 'turtleneck', turtleneck: 'turtleneck',
-  'mock neck': 'mock-neck', 'high neck': 'mock-neck', 'stand collar': 'mock-neck',
-  mandarin: 'mandarin-collar', 'mandarin collar': 'mandarin-collar',
-  collar: 'collared', 'shirt collar': 'collared', 'lapel collar': 'collared',
-  'peter pan collar': 'collared', collared: 'collared',
-  cowl: 'cowl', 'cowl neck': 'cowl',
+  'v neck': 'v-neck',
+  'v-neck': 'v-neck',
+  'deep v neck': 'plunge',
+  plunging: 'plunge',
+  'square neck': 'square',
+  square: 'square',
+  'sweetheart neck': 'sweetheart',
+  sweetheart: 'sweetheart',
+  'round neck': 'crew',
+  round: 'crew',
+  'crew neck': 'crew',
+  'o neck': 'crew',
+  'boat neck': 'boat',
+  bateau: 'boat',
+  'scoop neck': 'scoop',
+  scoop: 'scoop',
+  'u neck': 'u-neck',
+  halter: 'halter',
+  'halter neck': 'halter',
+  strapless: 'strapless',
+  bandeau: 'strapless',
+  tube: 'strapless',
+  'off shoulder': 'off-shoulder',
+  'off the shoulder': 'off-shoulder',
+  'one shoulder': 'one-shoulder',
+  asymmetrical: 'one-shoulder',
+  turtle: 'turtleneck',
+  'turtle neck': 'turtleneck',
+  turtleneck: 'turtleneck',
+  'mock neck': 'mock-neck',
+  'high neck': 'mock-neck',
+  'stand collar': 'mock-neck',
+  mandarin: 'mandarin-collar',
+  'mandarin collar': 'mandarin-collar',
+  collar: 'collared',
+  'shirt collar': 'collared',
+  'lapel collar': 'collared',
+  'peter pan collar': 'collared',
+  collared: 'collared',
+  cowl: 'cowl',
+  'cowl neck': 'cowl',
   // "Straps" describes the shoulder treatment, not a neckline shape; it is
   // routed to v_shoulder_treatment by the caller, not stored as a neckline.
 }
 
 const SLEEVE_MAP: Record<string, string> = {
-  sleeveless: 'sleeveless', 'no sleeve': 'sleeveless',
-  'short sleeves': 'short', 'short sleeve': 'short',
-  '3/4 length sleeves': 'three-quarter', '3/4 sleeves': 'three-quarter',
+  sleeveless: 'sleeveless',
+  'no sleeve': 'sleeveless',
+  'short sleeves': 'short',
+  'short sleeve': 'short',
+  '3/4 length sleeves': 'three-quarter',
+  '3/4 sleeves': 'three-quarter',
   'three quarter': 'three-quarter',
-  'long sleeves': 'long', 'long sleeve': 'long',
-  'cap sleeve': 'cap', 'circular cap': 'cap', 'cap sleeves': 'cap',
-  'elbow length': 'elbow', strapless: 'strapless',
+  'long sleeves': 'long',
+  'long sleeve': 'long',
+  'cap sleeve': 'cap',
+  'circular cap': 'cap',
+  'cap sleeves': 'cap',
+  'elbow length': 'elbow',
+  strapless: 'strapless',
 }
 
 const SILHOUETTE_MAP: Record<string, string> = {
-  'a-line': 'a-line', 'a line': 'a-line', skater: 'a-line', 'fit and flare': 'a-line',
-  sheath: 'sheath', 'sheath dress': 'sheath', pencil: 'sheath', column: 'sheath',
-  mermaid: 'mermaid', trumpet: 'mermaid', fishtail: 'mermaid',
-  bodycon: 'bodycon', 'body con': 'bodycon',
-  straight: 'straight', shift: 'shift', tunic: 'shift',
-  wrap: 'wrap', slip: 'straight',
-  flared: 'flared', 'ball gown': 'a-line', 'puff ball': 'bubble', bubble: 'bubble',
-  loose: 'relaxed', oversized: 'oversized', regular: 'regular', fitted: 'fitted',
+  'a-line': 'a-line',
+  'a line': 'a-line',
+  skater: 'a-line',
+  'fit and flare': 'a-line',
+  sheath: 'sheath',
+  'sheath dress': 'sheath',
+  pencil: 'sheath',
+  column: 'sheath',
+  mermaid: 'mermaid',
+  trumpet: 'mermaid',
+  fishtail: 'mermaid',
+  bodycon: 'bodycon',
+  'body con': 'bodycon',
+  straight: 'straight',
+  shift: 'shift',
+  tunic: 'shift',
+  wrap: 'wrap',
+  slip: 'straight',
+  flared: 'flared',
+  'ball gown': 'a-line',
+  'puff ball': 'bubble',
+  bubble: 'bubble',
+  loose: 'relaxed',
+  oversized: 'oversized',
+  regular: 'regular',
+  fitted: 'fitted',
 }
 
 const PATTERN_MAP: Record<string, string> = {
-  solid: 'solid', plain: 'solid',
-  floral: 'floral', flower: 'floral',
-  striped: 'striped', stripe: 'striped', 'vertical stripe': 'striped',
-  geometric: 'geometric', abstract: 'geometric',
-  plaid: 'plaid', tartan: 'plaid', checked: 'checked', check: 'checked', gingham: 'checked',
-  'polka dot': 'polka-dot', dot: 'polka-dot', dots: 'polka-dot',
-  leopard: 'animal', animal: 'animal', snake: 'animal', zebra: 'animal',
-  'color block': 'colorblock', colorblock: 'colorblock',
-  'tie dye': 'tie-dye', textured: 'textured', graphic: 'graphic', letter: 'graphic',
-  lace: 'lace', ribbed: 'ribbed', jacquard: 'jacquard', pointelle: 'pointelle',
-  paisley: 'geometric', 'heart': 'graphic',
+  solid: 'solid',
+  plain: 'solid',
+  floral: 'floral',
+  flower: 'floral',
+  striped: 'striped',
+  stripe: 'striped',
+  'vertical stripe': 'striped',
+  geometric: 'geometric',
+  abstract: 'geometric',
+  plaid: 'plaid',
+  tartan: 'plaid',
+  checked: 'checked',
+  check: 'checked',
+  gingham: 'checked',
+  'polka dot': 'polka-dot',
+  dot: 'polka-dot',
+  dots: 'polka-dot',
+  leopard: 'animal',
+  animal: 'animal',
+  snake: 'animal',
+  zebra: 'animal',
+  'color block': 'colorblock',
+  colorblock: 'colorblock',
+  'tie dye': 'tie-dye',
+  textured: 'textured',
+  graphic: 'graphic',
+  letter: 'graphic',
+  lace: 'lace',
+  ribbed: 'ribbed',
+  jacquard: 'jacquard',
+  pointelle: 'pointelle',
+  paisley: 'geometric',
+  heart: 'graphic',
 }
 
 /** Rihoas's `Embellishment` list maps onto construction details. */
 const DETAIL_MAP: Record<string, string> = {
-  button: 'button-front', buttons: 'button-front', 'single breasted': 'button-front',
+  button: 'button-front',
+  buttons: 'button-front',
+  'single breasted': 'button-front',
   'double breasted': 'button-front',
-  zipper: 'zip-front', zip: 'zip-front',
-  tie: 'self-tie', ties: 'self-tie', bow: 'self-tie', 'lace up': 'corset-back',
-  ruched: 'ruched', ruching: 'ruched', shirred: 'shirred', smocked: 'smocked',
-  pleated: 'pleated', pleat: 'pleated',
-  'cut out': 'cut-out', cutout: 'cut-out', 'hollow out': 'cut-out', keyhole: 'cut-out',
-  slit: 'slit', split: 'slit',
-  lace: 'lace-trim', 'lace trim': 'lace-trim',
-  ruffle: 'ruffle', ruffles: 'ruffle', flounce: 'ruffle', frill: 'ruffle',
-  rhinestones: 'rhinestones', rhinestone: 'rhinestones', diamante: 'rhinestones',
-  sequins: 'sequins', sequin: 'sequins', beaded: 'sequins',
-  pearls: 'pearls', pearl: 'pearls',
-  embroidery: 'embroidery', embroidered: 'embroidery',
-  pocket: 'pockets', pockets: 'pockets',
-  belt: 'belted', belted: 'belted', sash: 'belted',
-  backless: 'backless', 'open back': 'open-back', corset: 'corset-back',
-  drawstring: 'drawstring', elastic: 'elastic-waist',
-  'puff sleeve': 'puff-sleeve', 'drop shoulder': 'drop-shoulder',
-  textured: 'textured', tassel: 'ruffle', fringe: 'ruffle',
+  zipper: 'zip-front',
+  zip: 'zip-front',
+  tie: 'self-tie',
+  ties: 'self-tie',
+  bow: 'self-tie',
+  'lace up': 'corset-back',
+  ruched: 'ruched',
+  ruching: 'ruched',
+  shirred: 'shirred',
+  smocked: 'smocked',
+  pleated: 'pleated',
+  pleat: 'pleated',
+  'cut out': 'cut-out',
+  cutout: 'cut-out',
+  'hollow out': 'cut-out',
+  keyhole: 'cut-out',
+  slit: 'slit',
+  split: 'slit',
+  lace: 'lace-trim',
+  'lace trim': 'lace-trim',
+  ruffle: 'ruffle',
+  ruffles: 'ruffle',
+  flounce: 'ruffle',
+  frill: 'ruffle',
+  rhinestones: 'rhinestones',
+  rhinestone: 'rhinestones',
+  diamante: 'rhinestones',
+  sequins: 'sequins',
+  sequin: 'sequins',
+  beaded: 'sequins',
+  pearls: 'pearls',
+  pearl: 'pearls',
+  embroidery: 'embroidery',
+  embroidered: 'embroidery',
+  pocket: 'pockets',
+  pockets: 'pockets',
+  belt: 'belted',
+  belted: 'belted',
+  sash: 'belted',
+  backless: 'backless',
+  'open back': 'open-back',
+  corset: 'corset-back',
+  drawstring: 'drawstring',
+  elastic: 'elastic-waist',
+  'puff sleeve': 'puff-sleeve',
+  'drop shoulder': 'drop-shoulder',
+  textured: 'textured',
+  tassel: 'ruffle',
+  fringe: 'ruffle',
 }
 
 const OCCASION_MAP: Record<string, string> = {
-  daily: 'everyday', casual: 'everyday', everyday: 'everyday', cute: 'everyday',
-  'office wear': 'work', office: 'work', work: 'work', business: 'work', commute: 'work',
-  'special occasion': 'formal', formal: 'formal', wedding: 'formal', prom: 'formal',
-  party: 'evening', evening: 'evening', club: 'evening', 'night out': 'evening',
-  elegant: 'evening', cocktail: 'evening',
-  vacation: 'beach', beach: 'beach', holiday: 'beach', resort: 'beach', swim: 'beach',
-  sport: 'active', sports: 'active', athletic: 'active', workout: 'active',
-  home: 'lounge', lounge: 'lounge', sleep: 'lounge',
+  daily: 'everyday',
+  casual: 'everyday',
+  everyday: 'everyday',
+  cute: 'everyday',
+  'office wear': 'work',
+  office: 'work',
+  work: 'work',
+  business: 'work',
+  commute: 'work',
+  'special occasion': 'formal',
+  formal: 'formal',
+  wedding: 'formal',
+  prom: 'formal',
+  party: 'evening',
+  evening: 'evening',
+  club: 'evening',
+  'night out': 'evening',
+  elegant: 'evening',
+  cocktail: 'evening',
+  vacation: 'beach',
+  beach: 'beach',
+  holiday: 'beach',
+  resort: 'beach',
+  swim: 'beach',
+  sport: 'active',
+  sports: 'active',
+  athletic: 'active',
+  workout: 'active',
+  home: 'lounge',
+  lounge: 'lounge',
+  sleep: 'lounge',
 }
 
 const SEASON_MAP: Record<string, string> = {
-  spring: 'spring', summer: 'summer', fall: 'fall', autumn: 'fall', winter: 'winter',
-  'all season': 'all-season', 'four seasons': 'all-season',
+  spring: 'spring',
+  summer: 'summer',
+  fall: 'fall',
+  autumn: 'fall',
+  winter: 'winter',
+  'all season': 'all-season',
+  'four seasons': 'all-season',
 }
 
 const WAIST_MAP: Record<string, string> = {
-  'high waisted': 'high-rise', 'high waist': 'high-rise',
-  'natural waisted': 'mid-rise', 'natural waist': 'mid-rise',
-  'low waisted': 'low-rise', 'low waist': 'low-rise',
-  'drop waisted': 'low-rise', 'empire': 'high-rise',
+  'high waisted': 'high-rise',
+  'high waist': 'high-rise',
+  'natural waisted': 'mid-rise',
+  'natural waist': 'mid-rise',
+  'low waisted': 'low-rise',
+  'low waist': 'low-rise',
+  'drop waisted': 'low-rise',
+  empire: 'high-rise',
 }
 
 /** Rihoas's `Waist` value also tells us where the waistline sits visually. */
 const WAIST_POSITION_MAP: Record<string, string> = {
-  'high waisted': 'above-natural', empire: 'above-natural',
-  'natural waisted': 'natural', 'natural waist': 'natural',
-  'low waisted': 'dropped', 'drop waisted': 'dropped',
+  'high waisted': 'above-natural',
+  empire: 'above-natural',
+  'natural waisted': 'natural',
+  'natural waist': 'natural',
+  'low waisted': 'dropped',
+  'drop waisted': 'dropped',
 }
 
 const SHOULDER_MAP: Record<string, string> = {
-  straps: 'strap', strap: 'strap', spaghetti: 'strap', 'adjustable straps': 'strap',
-  halter: 'halter', 'off shoulder': 'off-shoulder', 'one shoulder': 'strap',
-  'puff sleeve': 'puff', 'drop shoulder': 'drop', raglan: 'raglan',
-  'regular sleeve': 'set-in', 'set in sleeve': 'set-in',
+  straps: 'strap',
+  strap: 'strap',
+  spaghetti: 'strap',
+  'adjustable straps': 'strap',
+  halter: 'halter',
+  'off shoulder': 'off-shoulder',
+  'one shoulder': 'strap',
+  'puff sleeve': 'puff',
+  'drop shoulder': 'drop',
+  raglan: 'raglan',
+  'regular sleeve': 'set-in',
+  'set in sleeve': 'set-in',
 }
 
 function lookup(map: Record<string, string>, value: string): string | null {
@@ -233,8 +403,23 @@ export function extractRihoasAttributes(description: string): RihoasAttributes {
   if (kv.material) {
     for (const part of splitList(kv.material)) {
       const p = part.toLowerCase().trim()
-      if (['chiffon', 'knit', 'worsted', 'jacquard', 'lace', 'satin', 'denim',
-           'mesh', 'velvet', 'corduroy', 'jersey', 'twill', 'poplin'].includes(p)) {
+      if (
+        [
+          'chiffon',
+          'knit',
+          'worsted',
+          'jacquard',
+          'lace',
+          'satin',
+          'denim',
+          'mesh',
+          'velvet',
+          'corduroy',
+          'jersey',
+          'twill',
+          'poplin',
+        ].includes(p)
+      ) {
         fabric.add(p === 'worsted woven' ? 'worsted' : p)
       }
     }
@@ -260,10 +445,11 @@ export function extractRihoasAttributes(description: string): RihoasAttributes {
   if (!shoulder && kv.neckline) shoulder = lookup(SHOULDER_MAP, kv.neckline)
 
   const stretchFit = kv['fabric stretch']?.toLowerCase() ?? ''
-  const fit =
-    /high stretch/.test(stretchFit) ? 'fitted'
-    : /no stretch/.test(stretchFit) ? 'regular'
-    : null
+  const fit = /high stretch/.test(stretchFit)
+    ? 'fitted'
+    : /no stretch/.test(stretchFit)
+      ? 'regular'
+      : null
 
   return {
     silhouette,

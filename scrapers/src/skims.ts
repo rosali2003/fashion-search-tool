@@ -83,8 +83,11 @@ function assetCodes(mpn: string | undefined): string[] {
 function galleryImages(html: string, codes: string[]): string[] {
   const all = [
     ...new Set(
-      [...html.matchAll(/https:\/\/cdn\.shopify\.com\/s\/files\/[^"'\\\s)]+?\.(?:jpg|jpeg|png|webp)/gi)]
-        .map((m) => m[0])
+      [
+        ...html.matchAll(
+          /https:\/\/cdn\.shopify\.com\/s\/files\/[^"'\\\s)]+?\.(?:jpg|jpeg|png|webp)/gi,
+        ),
+      ].map((m) => m[0]),
     ),
   ]
 
@@ -100,7 +103,7 @@ function galleryImages(html: string, codes: string[]): string[] {
     // failure documented at length in aritzia.ts, where a banner change gave 49
     // products the same 8 images and nobody noticed until vision extraction ran.
     console.warn(
-      `  ! no image carried code ${codes.join(' or ') || '(none)'} — skipping gallery rather than guessing`
+      `  ! no image carried code ${codes.join(' or ') || '(none)'} — skipping gallery rather than guessing`,
     )
     return []
   }
@@ -187,7 +190,7 @@ async function run() {
     if (product) {
       products.push(product)
       console.log(
-        `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, material: ${product.material ?? 'n/a'}`
+        `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, material: ${product.material ?? 'n/a'}`,
       )
     }
     await sleep(400)

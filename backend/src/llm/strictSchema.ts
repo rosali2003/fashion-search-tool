@@ -24,8 +24,7 @@
 
 type Json = Record<string, unknown>
 
-const isObject = (v: unknown): v is Json =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
+const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Widen a property's type to allow null, including inside an enum. */
 function nullable(prop: Json): Json {
@@ -78,8 +77,7 @@ export function toStrictSchema(schema: unknown): unknown {
       }
       // Arrays keep empty-array-as-absent; everything else gains a null union.
       const isArrayProp = child.type === 'array'
-      props[key] =
-        originallyRequired.has(key) || isArrayProp ? child : nullable(child)
+      props[key] = originallyRequired.has(key) || isArrayProp ? child : nullable(child)
     }
 
     out.properties = props

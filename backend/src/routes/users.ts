@@ -3,14 +3,24 @@ import { db } from '../db/index.js'
 import { currentSession, issueSession, requireOwner } from '../auth/repository.js'
 import { readObject } from '../auth/security.js'
 import {
-  createUser, updatePreferences, loadPreferences, knownBrands,
-  recordComparison, pickPair,
+  createUser,
+  updatePreferences,
+  loadPreferences,
+  knownBrands,
+  recordComparison,
+  pickPair,
 } from '../preferences/repository.js'
 import { imageUrlFor } from './imageUrl.js'
 import { isProfileStable, STABLE_AFTER_COMPARISONS } from '../preferences/elo.js'
 import {
-  BODY_TYPES, SHOULDERS, TORSO, WAIST, QUALITY_TIERS,
-  SILHOUETTE_PREFS, MATERIAL_PREFS, AESTHETICS,
+  BODY_TYPES,
+  SHOULDERS,
+  TORSO,
+  WAIST,
+  QUALITY_TIERS,
+  SILHOUETTE_PREFS,
+  MATERIAL_PREFS,
+  AESTHETICS,
 } from '../preferences/options.js'
 
 const users = new Hono()
@@ -166,7 +176,11 @@ users.post('/:id/comparisons', async (c) => {
   const res = await recordComparison(id, winner, loser, source)
   if ('error' in res) return c.json(res, 400)
 
-  return c.json({ ok: true, comparisons: res.comparisons, profileStable: isProfileStable(res.comparisons) })
+  return c.json({
+    ok: true,
+    comparisons: res.comparisons,
+    profileStable: isProfileStable(res.comparisons),
+  })
 })
 
 /**

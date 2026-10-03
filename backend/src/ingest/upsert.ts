@@ -133,7 +133,11 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
   for (const row of rows) {
     const prev = byUrl.get(row.product_url as string)
 
-    if (prev && prev.content_hash === row.content_hash && prev.attributes_version === NORMALIZER_VERSION) {
+    if (
+      prev &&
+      prev.content_hash === row.content_hash &&
+      prev.attributes_version === NORMALIZER_VERSION
+    ) {
       // Source unchanged and normalisation current: touch liveness only.
       // last_seen_at is the CRAWL's timestamp, not the ingest's. Re-ingesting an
       // old run directory must not make six-week-old products look freshly seen —
@@ -262,7 +266,9 @@ export async function coverageReport(): Promise<Record<string, unknown>> {
         .as('fibers'),
       sql<number>`count(*) filter (where cardinality(details) > 0)`.as('details'),
       sql<number>`count(*) filter (where cardinality(image_hashes) > 0)`.as('images'),
-      sql<number>`count(*) filter (where jsonb_array_length(attribute_conflicts) > 0)`.as('conflicts'),
+      sql<number>`count(*) filter (where jsonb_array_length(attribute_conflicts) > 0)`.as(
+        'conflicts',
+      ),
       sql<number>`count(*) filter (where fibers_incomplete)`.as('fibers_incomplete'),
       sql<number>`count(*) filter (where vision_version > 0)`.as('vision_done'),
     ])

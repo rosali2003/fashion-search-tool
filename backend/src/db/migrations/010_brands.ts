@@ -43,16 +43,46 @@ export async function up(db: Kysely<unknown>): Promise<void> {
   await db
     .insertInto('brands' as never)
     .values([
-      row('rihoas', 'RIHOAS', 'https://www.rihoas.com', '3 days', 'Fast fashion: near-daily drops.'),
+      row(
+        'rihoas',
+        'RIHOAS',
+        'https://www.rihoas.com',
+        '3 days',
+        'Fast fashion: near-daily drops.',
+      ),
       row('uniqlo', 'Uniqlo', 'https://www.uniqlo.com', '7 days', null),
-      row('aritzia', 'Aritzia', 'https://www.aritzia.com', '7 days', 'Sticky-blocks scrapers; keep the cadence gentle.'),
+      row(
+        'aritzia',
+        'Aritzia',
+        'https://www.aritzia.com',
+        '7 days',
+        'Sticky-blocks scrapers; keep the cadence gentle.',
+      ),
       row('skims', 'SKIMS', 'https://skims.com', '7 days', 'Drop-driven.'),
-      row('reformation', 'Reformation', 'https://www.thereformation.com', '7 days', 'Weekly new arrivals.'),
-      row('everlane', 'Everlane', 'https://www.everlane.com', '14 days', 'Shopify /products.json — cheap to crawl.'),
+      row(
+        'reformation',
+        'Reformation',
+        'https://www.thereformation.com',
+        '7 days',
+        'Weekly new arrivals.',
+      ),
+      row(
+        'everlane',
+        'Everlane',
+        'https://www.everlane.com',
+        '14 days',
+        'Shopify /products.json — cheap to crawl.',
+      ),
       row('gap', 'Gap', 'https://www.gap.com', '14 days', null),
       row('madewell', 'Madewell', 'https://www.madewell.com', '14 days', null),
       {
-        ...row('sezane', 'Sézane', 'https://www.sezane.com', '30 days', 'Manual only: attaches to a hand-launched Chrome. Run `pnpm scrape:sezane`.'),
+        ...row(
+          'sezane',
+          'Sézane',
+          'https://www.sezane.com',
+          '30 days',
+          'Manual only: attaches to a hand-launched Chrome. Run `pnpm scrape:sezane`.',
+        ),
         enabled: false,
       },
     ] as never)
@@ -88,6 +118,12 @@ export async function down(db: Kysely<unknown>): Promise<void> {
   await db.schema.dropTable('brands').execute()
 }
 
-function row(slug: string, display_name: string, site_url: string, refresh_frequency: string, notes: string | null) {
+function row(
+  slug: string,
+  display_name: string,
+  site_url: string,
+  refresh_frequency: string,
+  notes: string | null,
+) {
   return { slug, display_name, site_url, refresh_frequency, notes }
 }

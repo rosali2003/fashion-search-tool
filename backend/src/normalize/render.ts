@@ -61,11 +61,25 @@ export interface ResolvedAttributes extends TextAttributes {
 }
 
 const emptyVision = (): VisionAttributes => ({
-  v_category: null, v_silhouette: null, v_neckline: null, v_sleeve_length: null,
-  v_length: null, v_pattern: null, v_colors: [], v_details: [], v_rise: null,
-  v_waist_position: null, v_hem_break: null, v_shoulder_treatment: null,
-  v_neckline_width: null, v_volume: null, v_vertical_line: null,
-  v_waist_definition: null, v_drape: null, v_structure: null, v_finish_cues: [],
+  v_category: null,
+  v_silhouette: null,
+  v_neckline: null,
+  v_sleeve_length: null,
+  v_length: null,
+  v_pattern: null,
+  v_colors: [],
+  v_details: [],
+  v_rise: null,
+  v_waist_position: null,
+  v_hem_break: null,
+  v_shoulder_treatment: null,
+  v_neckline_width: null,
+  v_volume: null,
+  v_vertical_line: null,
+  v_waist_definition: null,
+  v_drape: null,
+  v_structure: null,
+  v_finish_cues: [],
 })
 
 /**
@@ -171,14 +185,30 @@ export function renderSearchFields(input: RenderInput): SearchFields {
   // and what makes vague queries like "something cozy for the weekend" land on
   // the occasion facet rather than on nothing at all.
   const search_attrs = expandAll([
-    r.category, r.subcategory, r.silhouette, r.neckline, r.sleeve_length,
-    r.length, r.rise, r.fit, r.pattern,
-    ...r.colors, ...r.details, ...r.occasion, ...r.season,
+    r.category,
+    r.subcategory,
+    r.silhouette,
+    r.neckline,
+    r.sleeve_length,
+    r.length,
+    r.rise,
+    r.fit,
+    r.pattern,
+    ...r.colors,
+    ...r.details,
+    ...r.occasion,
+    ...r.season,
     ...input.fabric,
     // Vision geometry is searchable too: a user typing "high waisted" should
     // reach a garment the model saw as high-rise even when the copy is silent.
-    v?.v_rise, v?.v_waist_position, v?.v_hem_break, v?.v_shoulder_treatment,
-    v?.v_neckline_width, v?.v_volume, v?.v_waist_definition, v?.v_drape,
+    v?.v_rise,
+    v?.v_waist_position,
+    v?.v_hem_break,
+    v?.v_shoulder_treatment,
+    v?.v_neckline_width,
+    v?.v_volume,
+    v?.v_waist_definition,
+    v?.v_drape,
     v?.v_structure,
     ...(v?.v_finish_cues ?? []),
   ])

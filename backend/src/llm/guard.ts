@@ -64,7 +64,10 @@ export async function withFallback<T>(
   // between a degraded search that is still fast and one that pays the full
   // timeout-and-retry cost on every request to reach the same fallback.
   if (isOpen(stage)) {
-    return { value: fallback, degraded: { stage, reason: 'circuit-open', detail: openReason(stage) } }
+    return {
+      value: fallback,
+      degraded: { stage, reason: 'circuit-open', detail: openReason(stage) },
+    }
   }
 
   try {

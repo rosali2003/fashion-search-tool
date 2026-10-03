@@ -114,8 +114,9 @@ function readModel(detail: DetailResponse['result'] | null): {
   const m = detail?.modelSize ?? detail?.models?.[0]
   if (!m) return { heightCm: null, size: null }
 
-  const rawHeight = (m as { height?: string | number; modelHeight?: string | number }).height
-    ?? (m as { modelHeight?: string | number }).modelHeight
+  const rawHeight =
+    (m as { height?: string | number; modelHeight?: string | number }).height ??
+    (m as { modelHeight?: string | number }).modelHeight
   const heightCm =
     typeof rawHeight === 'number'
       ? rawHeight >= 120 && rawHeight <= 220
@@ -123,16 +124,19 @@ function readModel(detail: DetailResponse['result'] | null): {
         : null
       : parseHeightCm(rawHeight ?? null)
 
-  const rawSize = (m as { size?: string; sizeName?: string }).size
-    ?? (m as { sizeName?: string }).sizeName
+  const rawSize =
+    (m as { size?: string; sizeName?: string }).size ?? (m as { sizeName?: string }).sizeName
   return { heightCm, size: rawSize ? rawSize.trim() : null }
 }
 
 // ── Fetch helpers ─────────────────────────────────────────────────────────────
 
-async function fetchListing(categoryId: string, offset: number): Promise<ListResponse['result'] | null> {
+async function fetchListing(
+  categoryId: string,
+  offset: number,
+): Promise<ListResponse['result'] | null> {
   const url = `${API_BASE}/products?path=${encodeURIComponent(
-    categoryId
+    categoryId,
   )}&limit=${PAGE_SIZE}&offset=${offset}&httpFailure=true`
 
   const res = await fetch(url, { headers: COMMON_HEADERS })
@@ -141,9 +145,12 @@ async function fetchListing(categoryId: string, offset: number): Promise<ListRes
   return data.result ?? null
 }
 
-async function fetchDetail(productId: string, priceGroup: string): Promise<DetailResponse['result'] | null> {
+async function fetchDetail(
+  productId: string,
+  priceGroup: string,
+): Promise<DetailResponse['result'] | null> {
   const url = `${API_BASE}/products/${encodeURIComponent(
-    productId
+    productId,
   )}/price-groups/${priceGroup}/details?includeModelSize=true&httpFailure=true`
 
   try {
@@ -207,8 +214,7 @@ async function scrapeUniqlo(maxProducts: number): Promise<ScrapedProduct[]> {
         const repCode = item.representative?.color?.displayCode
         const listingMain = item.images?.main ?? {}
         const primary =
-          (repCode && listingMain[repCode]?.image) ||
-          Object.values(listingMain)[0]?.image
+          (repCode && listingMain[repCode]?.image) || Object.values(listingMain)[0]?.image
         if (primary) imageUrls.push(primary)
 
         // Gallery: the "sub" array from the detail endpoint (on-model / lifestyle shots).

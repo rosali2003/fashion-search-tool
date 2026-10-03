@@ -41,7 +41,8 @@ async function list(): Promise<void> {
     .orderBy('slug')
     .execute()
 
-  const fmt = (d: Date | string | null) => (d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '—')
+  const fmt = (d: Date | string | null) =>
+    d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '—'
   console.error(
     `${'brand'.padEnd(12)} ${'every'.padEnd(10)} ${'last scraped'.padEnd(17)} ${'next due'.padEnd(17)} state`,
   )
@@ -55,7 +56,12 @@ async function list(): Promise<void> {
 }
 
 async function due(): Promise<void> {
-  const rows = await db.selectFrom('brands').select('slug').where(dueCondition).orderBy('slug').execute()
+  const rows = await db
+    .selectFrom('brands')
+    .select('slug')
+    .where(dueCondition)
+    .orderBy('slug')
+    .execute()
   for (const r of rows) console.log(r.slug)
 }
 
@@ -72,7 +78,11 @@ async function set(slug: string | undefined, interval: string | undefined): Prom
 
 async function toggle(slug: string | undefined, enabled: boolean): Promise<void> {
   if (!slug) throw new Error(`usage: brands ${enabled ? 'enable' : 'disable'} <slug>`)
-  const res = await db.updateTable('brands').set({ enabled }).where('slug', '=', slug).executeTakeFirst()
+  const res = await db
+    .updateTable('brands')
+    .set({ enabled })
+    .where('slug', '=', slug)
+    .executeTakeFirst()
   if (Number(res.numUpdatedRows) === 0) throw new Error(`no brand '${slug}'`)
   console.error(`${slug}: ${enabled ? 'enabled' : 'disabled'}`)
 }
@@ -85,7 +95,9 @@ try {
   else if (cmd === 'enable') await toggle(rest[0], true)
   else if (cmd === 'disable') await toggle(rest[0], false)
   else {
-    console.error('usage: brands list | due | set <slug> <interval> | enable <slug> | disable <slug>')
+    console.error(
+      'usage: brands list | due | set <slug> <interval> | enable <slug> | disable <slug>',
+    )
     process.exitCode = 1
   }
 } catch (e) {

@@ -1,6 +1,13 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { classify, isOpen, openReason, recordFailure, recordSuccess, resetCircuits } from './breaker.js'
+import {
+  classify,
+  isOpen,
+  openReason,
+  recordFailure,
+  recordSuccess,
+  resetCircuits,
+} from './breaker.js'
 
 beforeEach(resetCircuits)
 

@@ -11,7 +11,14 @@
  */
 
 import { createBrowser, createStealthPage } from './browser.js'
-import { sleep, randomDelay, parsePrice, slugify, downloadImagesViaPage, saveProducts } from './utils.js'
+import {
+  sleep,
+  randomDelay,
+  parsePrice,
+  slugify,
+  downloadImagesViaPage,
+  saveProducts,
+} from './utils.js'
 import { FIBER_RE } from './jsonld.js'
 import type { ScrapedProduct } from './types.js'
 import type { Page } from 'playwright'
@@ -52,7 +59,9 @@ async function collectProductUrls(limit: number): Promise<string[]> {
       // category.
       const page = await createStealthPage(browser)
       try {
-        const resp = await page.goto(listingUrl, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => null)
+        const resp = await page
+          .goto(listingUrl, { waitUntil: 'domcontentloaded', timeout: 30000 })
+          .catch(() => null)
         if (!resp || resp.status() >= 400) {
           console.warn(`  skipping ${path} (HTTP ${resp?.status() ?? 'error'})`)
           continue
@@ -64,9 +73,9 @@ async function collectProductUrls(limit: number): Promise<string[]> {
           await sleep(1200)
         }
 
-        const hrefs = await page.$$eval('a[href*="/product/"]', (els) =>
-          [...new Set(els.map((el) => (el as HTMLAnchorElement).href))]
-        )
+        const hrefs = await page.$$eval('a[href*="/product/"]', (els) => [
+          ...new Set(els.map((el) => (el as HTMLAnchorElement).href)),
+        ])
 
         for (const href of hrefs) {
           const canon = canonicalUrl(href)
@@ -119,8 +128,9 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     // Description — product copy block, falling back to the meta description.
     const description =
       (await page
-        .$eval('[class*="description" i], [data-testid*="description" i]', (el) =>
-          el.textContent?.trim() ?? ''
+        .$eval(
+          '[class*="description" i], [data-testid*="description" i]',
+          (el) => el.textContent?.trim() ?? '',
         )
         .catch(() => '')) ||
       (await page
@@ -130,7 +140,9 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
 
     // Material — expand the "Details" accordion, then read the composition line.
     let material: string | null = null
-    const detailsBtn = await page.$('button:has-text("Details"), button:has-text("Materials"), button:has-text("Fabric")')
+    const detailsBtn = await page.$(
+      'button:has-text("Details"), button:has-text("Materials"), button:has-text("Fabric")',
+    )
     if (detailsBtn) {
       await detailsBtn.click().catch(() => {})
       await sleep(1000)
@@ -142,7 +154,9 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
           const t = line.trim()
           if (re.test(t) && !/off/i.test(t)) {
             // Drop a leading label like "Content:" / "Shell:" / "Fabric:".
-            return t.replace(/^(?:content|fabric|material|shell|composition)\s*:\s*/i, '').slice(0, 200)
+            return t
+              .replace(/^(?:content|fabric|material|shell|composition)\s*:\s*/i, '')
+              .slice(0, 200)
           }
         }
         return null
@@ -187,12 +201,14 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
 
     // Fall back rather than returning nothing, but say so — a silent fallback is
     // how this broke unnoticed the first time.
-    const imageUrls = collect.matched.length > 0
-      ? collect.matched.slice(0, 8)
-      : (console.warn(
-          `  ! no gallery image contained product id ${productId ?? '(unknown)'} — ` +
-            `falling back to ${Math.min(collect.others.length, 8)} unattributed images`,
-        ), collect.others.slice(0, 8))
+    const imageUrls =
+      collect.matched.length > 0
+        ? collect.matched.slice(0, 8)
+        : (console.warn(
+            `  ! no gallery image contained product id ${productId ?? '(unknown)'} — ` +
+              `falling back to ${Math.min(collect.others.length, 8)} unattributed images`,
+          ),
+          collect.others.slice(0, 8))
 
     const slug = slugify(name)
     const localPaths = await downloadImagesViaPage(page, imageUrls, BRAND, slug)
@@ -217,7 +233,9 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
 async function run() {
   const urls = await collectProductUrls(MAX_PRODUCTS)
   if (urls.length === 0) {
-    console.error('No product URLs found — Aritzia listing structure may have changed or is blocking.')
+    console.error(
+      'No product URLs found — Aritzia listing structure may have changed or is blocking.',
+    )
     process.exit(1)
   }
 
@@ -234,7 +252,9 @@ async function run() {
         const product = await scrapeProductPage(page, urls[i])
         if (product) {
           products.push(product)
-          console.log(`  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}`)
+          console.log(
+            `  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}`,
+          )
         }
       } finally {
         await page.context().close()

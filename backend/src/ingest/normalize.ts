@@ -5,7 +5,10 @@ import type { ScrapedProduct } from './types.js'
 import { ingestImages, imageSetHash } from './images.js'
 import { parseMaterial } from '../normalize/material.js'
 import {
-  cleanDescription, extractVendorSku, normalizeProductUrl, splitNameVariant,
+  cleanDescription,
+  extractVendorSku,
+  normalizeProductUrl,
+  splitNameVariant,
 } from '../normalize/text.js'
 import { applyRules, applyGapBlocks, patternFromVariant, KNOWN_COLORS } from '../normalize/rules.js'
 import { extractRihoasAttributes, colorFromRihoasName } from '../normalize/rihoas.js'
@@ -30,9 +33,15 @@ export function contentHash(p: ScrapedProduct): string {
   return createHash('sha256')
     .update(
       JSON.stringify([
-        p.name, p.description, p.material, p.price_cents,
-        p.image_urls, p.size_range ?? null, p.model_height_cm ?? null,
-        p.model_size ?? null, p.fit_notes ?? null,
+        p.name,
+        p.description,
+        p.material,
+        p.price_cents,
+        p.image_urls,
+        p.size_range ?? null,
+        p.model_height_cm ?? null,
+        p.model_size ?? null,
+        p.fit_notes ?? null,
       ]),
     )
     .digest('hex')
@@ -119,8 +128,7 @@ export function normalizeProduct(
   }
   // Uniqlo also brackets colourways inside the material string.
   if (material.colors.length) {
-    const mapped = material.colors
-      .flatMap((c) => (KNOWN_COLORS.includes(c) ? [c] : []))
+    const mapped = material.colors.flatMap((c) => (KNOWN_COLORS.includes(c) ? [c] : []))
     textAttrs.colors = [...new Set([...textAttrs.colors, ...mapped])]
   }
 

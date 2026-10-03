@@ -23,8 +23,12 @@ test('regression: plural garment nouns must match', () => {
   // `\bshort\b` cannot match "Shorts" — the boundary is occupied by the s — so
   // '3" Low Rise Denim Shorts' fell through to the accessory rule.
   for (const [singular, plural] of [
-    ['short', 'shorts'], ['pant', 'pants'], ['legging', 'leggings'],
-    ['jogger', 'joggers'], ['pocket', 'pockets'], ['jean', 'jeans'],
+    ['short', 'shorts'],
+    ['pant', 'pants'],
+    ['legging', 'leggings'],
+    ['jogger', 'joggers'],
+    ['pocket', 'pockets'],
+    ['jean', 'jeans'],
   ]) {
     assert.equal(wp(singular).test(plural), true, `wp('${singular}') must match "${plural}"`)
     assert.equal(wp(singular).test(singular), true, `wp('${singular}') must match "${singular}"`)
@@ -54,7 +58,10 @@ test('most specific garment rule wins', () => {
   assert.equal(applyRules('Racer Back Bra Top', null).subcategory, 'bra-top')
   assert.equal(applyRules('String Bikini Top', null).subcategory, 'bikini-top')
   assert.equal(applyRules('Sweetheart Neck Mini Dress', null).subcategory, 'mini-dress')
-  assert.equal(applyRules('Linen-Blend Embroidered Cami Maxi Dress', null).subcategory, 'maxi-dress')
+  assert.equal(
+    applyRules('Linen-Blend Embroidered Cami Maxi Dress', null).subcategory,
+    'maxi-dress',
+  )
   assert.equal(applyRules('100% Cotton Pocket Sweater Vest', null).subcategory, 'vest')
   assert.equal(applyRules('Oversized Icon Denim Jacket', null).subcategory, 'jacket')
 })

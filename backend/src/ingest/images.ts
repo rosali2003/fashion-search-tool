@@ -95,5 +95,7 @@ export function ingestImages(localPaths: string[]): IngestImagesResult {
  */
 export function imageSetHash(hashes: string[]): string | null {
   if (hashes.length === 0) return null
-  return createHash('sha256').update([...hashes].sort().join(':')).digest('hex')
+  return createHash('sha256')
+    .update([...hashes].sort().join(':'))
+    .digest('hex')
 }

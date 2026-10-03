@@ -98,9 +98,22 @@ export const AESTHETIC_RULES: readonly AestheticRule[] = [
       pattern: ['floral', 'lace', 'pointelle', 'geometric', 'graphic', 'checked'],
       silhouette: ['bubble', 'mermaid', 'a-line'],
       details: [
-        'ruched', 'shirred', 'smocked', 'cut-out', 'lace-trim', 'slit', 'self-tie',
-        'ruffle', 'embroidery', 'rhinestones', 'pearls', 'sequins', 'corset-back',
-        'high-low', 'puff-sleeve', 'backless',
+        'ruched',
+        'shirred',
+        'smocked',
+        'cut-out',
+        'lace-trim',
+        'slit',
+        'self-tie',
+        'ruffle',
+        'embroidery',
+        'rhinestones',
+        'pearls',
+        'sequins',
+        'corset-back',
+        'high-low',
+        'puff-sleeve',
+        'backless',
       ],
     },
     avoid: {
@@ -196,8 +209,14 @@ export function aestheticReason(match: AestheticMatch | null): string | null {
 export function aestheticGuidance(cluster: string | null): string[] {
   const rule = ruleFor(cluster)
   if (!rule) return []
-  const prefer = Object.values(rule.prefer ?? {}).flat().slice(0, 6).join(', ')
-  const avoid = Object.values(rule.avoid ?? {}).flat().slice(0, 4).join(', ')
+  const prefer = Object.values(rule.prefer ?? {})
+    .flat()
+    .slice(0, 6)
+    .join(', ')
+  const avoid = Object.values(rule.avoid ?? {})
+    .flat()
+    .slice(0, 4)
+    .join(', ')
   const parts = [`the shopper describes their taste as ${rule.cluster}: ${rule.because}`]
   if (prefer) parts.push(`prefer: ${prefer}`)
   if (avoid) parts.push(`avoid: ${avoid}`)

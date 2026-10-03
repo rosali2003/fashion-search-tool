@@ -4,8 +4,20 @@ import { callTool, llmAvailable, missingKeyHint, MODEL, type Usage } from './cli
 import { withFallback, type Guarded } from './guard.js'
 import { SYNONYMS, expandAll } from '../normalize/synonyms.js'
 import {
-  CATEGORY, SUBCATEGORY, NECKLINE, SLEEVE_LENGTH, LENGTH, SILHOUETTE,
-  PATTERN, DETAILS, OCCASION, COLORS, FIBER, FABRIC, coerce, coerceMany,
+  CATEGORY,
+  SUBCATEGORY,
+  NECKLINE,
+  SLEEVE_LENGTH,
+  LENGTH,
+  SILHOUETTE,
+  PATTERN,
+  DETAILS,
+  OCCASION,
+  COLORS,
+  FIBER,
+  FABRIC,
+  coerce,
+  coerceMany,
 } from '../normalize/vocab.js'
 
 /**
@@ -34,7 +46,10 @@ export interface Expansion {
 }
 
 export const emptyExpansion = (): Expansion => ({
-  terms: [], attributes: {}, hasNegation: false, negatedTerms: [],
+  terms: [],
+  attributes: {},
+  hasNegation: false,
+  negatedTerms: [],
 })
 
 const SYSTEM = `You expand fashion search queries into the vocabulary that retail product copy actually uses.
@@ -107,7 +122,15 @@ export function sanitize(raw: RawExpansion): Expansion {
     : []
 
   const attributes: Record<string, string | string[]> = {}
-  for (const f of ['category', 'subcategory', 'neckline', 'sleeve_length', 'length', 'silhouette', 'pattern'] as const) {
+  for (const f of [
+    'category',
+    'subcategory',
+    'neckline',
+    'sleeve_length',
+    'length',
+    'silhouette',
+    'pattern',
+  ] as const) {
     const v = coerce(f, raw[f])
     if (v) attributes[f] = v
   }

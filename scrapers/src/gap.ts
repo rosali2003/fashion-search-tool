@@ -38,7 +38,7 @@ async function collectProductUrls(limit: number): Promise<string[]> {
     }
 
     const hrefs = await page.$$eval('a[href*="product.do?pid="]', (els) =>
-      els.map((el) => (el as HTMLAnchorElement).href)
+      els.map((el) => (el as HTMLAnchorElement).href),
     )
 
     for (const href of hrefs) {
@@ -64,11 +64,13 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     await sleep(3000)
 
     const ldBlocks = await page.$$eval('script[type="application/ld+json"]', (els) =>
-      els.map((el) => el.textContent ?? '')
+      els.map((el) => el.textContent ?? ''),
     )
     const ld = readJsonLd(ldBlocks)
 
-    const name = ld?.name?.trim() || (await page.$eval('h1', (el) => el.textContent?.trim() ?? '').catch(() => ''))
+    const name =
+      ld?.name?.trim() ||
+      (await page.$eval('h1', (el) => el.textContent?.trim() ?? '').catch(() => ''))
     if (!name) return null
 
     const description = ld?.description ? stripHtml(ld.description) : null
@@ -91,8 +93,8 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     const imageUrls: string[] = await page.evaluate(() => {
       const imgs = Array.from(
         document.querySelectorAll<HTMLImageElement>(
-          '[class*="product" i] img, [class*="gallery" i] img, [class*="thumb" i] img'
-        )
+          '[class*="product" i] img, [class*="gallery" i] img, [class*="thumb" i] img',
+        ),
       )
       const seen = new Set<string>()
       const out: string[] = []
@@ -136,7 +138,9 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
 async function run() {
   const urls = await collectProductUrls(MAX_PRODUCTS)
   if (urls.length === 0) {
-    console.error('No product URLs found — the Gap category id may have changed (check cid=1127938).')
+    console.error(
+      'No product URLs found — the Gap category id may have changed (check cid=1127938).',
+    )
     process.exit(1)
   }
 
@@ -150,7 +154,9 @@ async function run() {
       const product = await scrapeProductPage(page, urls[i])
       if (product) {
         products.push(product)
-        console.log(`  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}`)
+        console.log(
+          `  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}`,
+        )
       }
       await randomDelay(1500, 3500)
     }

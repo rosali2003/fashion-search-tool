@@ -91,7 +91,10 @@ async function main(): Promise<void> {
             .filter((v): v is number => v !== null)
 
           rows.push({
-            title, attrs, material, body,
+            title,
+            attrs,
+            material,
+            body,
             ndcg: mean(ndcgs) ?? 0,
             ndcgSe: stderr(ndcgs) ?? 0,
             recall: mean(recalls) ?? 0,

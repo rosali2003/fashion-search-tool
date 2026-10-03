@@ -5,7 +5,7 @@ export interface ScrapedProduct {
   material: string | null
   price_cents: number | null
   product_url: string
-  image_urls: string[]        // all gallery image URLs (original CDN)
+  image_urls: string[] // all gallery image URLs (original CDN)
   local_image_paths: string[] // downloaded copies on disk
   scraped_at: string
 
@@ -19,10 +19,10 @@ export interface ScrapedProduct {
   // height and body proportion, and without these fields those answers can only be
   // matched against garment geometry inferred from photographs — never against
   // what the brand actually publishes.
-  size_range?: string[]           // e.g. ['XXS','XS','S','M','L','XL']
+  size_range?: string[] // e.g. ['XXS','XS','S','M','L','XL']
   model_height_cm?: number | null // parsed from "Model is 5'9\""
-  model_size?: string | null      // the size the model is wearing
-  fit_notes?: string | null       // free text: "Relaxed fit. Falls at mid-thigh."
+  model_size?: string | null // the size the model is wearing
+  fit_notes?: string | null // free text: "Relaxed fit. Falls at mid-thigh."
 }
 
 /** "5'9"" / "175cm" / "175 cm" -> centimetres. Null when unparseable. */

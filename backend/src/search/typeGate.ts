@@ -129,7 +129,7 @@ function mentions(query: string, term: string): boolean {
 function isGrounded(query: string, intent: TypeIntent): boolean {
   return Boolean(
     (intent.subcategory && mentions(query, intent.subcategory)) ||
-      (intent.category && mentions(query, intent.category)),
+    (intent.category && mentions(query, intent.category)),
   )
 }
 

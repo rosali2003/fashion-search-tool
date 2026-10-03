@@ -11,12 +11,12 @@ edited here, by a person, deliberately.
 
 ## Grading rubric
 
-| Grade | Meaning |
-|---|---|
-| **3** | Right garment type **and** at least two distinctive attributes from the query |
-| **2** | Right garment type **and** at least one distinctive attribute |
+| Grade | Meaning                                                                                      |
+| ----- | -------------------------------------------------------------------------------------------- |
+| **3** | Right garment type **and** at least two distinctive attributes from the query                |
+| **2** | Right garment type **and** at least one distinctive attribute                                |
 | **1** | Adjacent — right type with no matching attributes, or the right attributes on the wrong type |
-| **0** | Everything not listed. Absence is a judgment, not an omission |
+| **0** | Everything not listed. Absence is a judgment, not an omission                                |
 
 "Distinctive" means an attribute the query specifically asked for — a neckline, a
 fibre, a length, a construction detail. Not "is a dress" when the query said dress;
@@ -25,7 +25,7 @@ that's the garment type, already accounted for.
 ## Why graded and not binary
 
 The canary query has no perfect answer in this catalog. The best available match
-for *"cotton tie-back shirt, high collar, one tie"* is 100% polyester, and nothing
+for _"cotton tie-back shirt, high collar, one tie"_ is 100% polyester, and nothing
 is literally tie-back. Binary judgments would force a choice between discarding
 the best real match or claiming it's exactly right. Grades say what is true: right
 garment type, two of three attributes, wrong fibre.
@@ -43,15 +43,15 @@ produces metrics that look fine and mean nothing.
 
 ## Slices, and why they're reported separately
 
-| Slice | n | What it measures |
-|---|---|---|
-| `attribute` | 6 | Precise multi-attribute queries. BM25's best case |
-| `material` | 5 | Fibre and fabric queries, exercising the material parser |
-| `vague` | 5 | "Something cozy for the weekend". No lexical overlap; leans entirely on the occasion facet |
-| `brand` | 4 | Brand-filtered search, verifying the filter composes inside `@@@` |
-| `negation` | 3 | "Dress with no sleeves". BM25 scores `sleeve` *positively* |
-| `zero` | 2 | Queries with no possible answer. Correct behaviour is returning nothing |
-| `canary` | 1 | The product plan's headline success criterion |
+| Slice       | n   | What it measures                                                                           |
+| ----------- | --- | ------------------------------------------------------------------------------------------ |
+| `attribute` | 6   | Precise multi-attribute queries. BM25's best case                                          |
+| `material`  | 5   | Fibre and fabric queries, exercising the material parser                                   |
+| `vague`     | 5   | "Something cozy for the weekend". No lexical overlap; leans entirely on the occasion facet |
+| `brand`     | 4   | Brand-filtered search, verifying the filter composes inside `@@@`                          |
+| `negation`  | 3   | "Dress with no sleeves". BM25 scores `sleeve` _positively_                                 |
+| `zero`      | 2   | Queries with no possible answer. Correct behaviour is returning nothing                    |
+| `canary`    | 1   | The product plan's headline success criterion                                              |
 
 Averaging these into one number hides the two that matter most diagnostically.
 Measured at the current configuration: `attribute` 0.939 and `brand` 0.973, but
@@ -65,7 +65,7 @@ retrieval. Until then this slice is a documented floor, not a bug to chase.
 ## Adding a case
 
 Build it **known-item style**: start from a product that exists, then write the
-query a person would plausibly type to find *that* product. Never write an
+query a person would plausibly type to find _that_ product. Never write an
 aspirational query and hope the catalog answers it — on 298 products it usually
 cannot, and the case then measures nothing except catalog coverage.
 

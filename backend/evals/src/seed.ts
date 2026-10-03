@@ -372,7 +372,7 @@ const CASES: SeedCase[] = [
     query: 'cotton tie-back shirt, high collar, one tie',
     slice: 'canary',
     note:
-      'The product plan\'s headline success criterion. NOTE: no perfect answer exists — ' +
+      "The product plan's headline success criterion. NOTE: no perfect answer exists — " +
       'the best match is 100% polyester, not cotton, and nothing in the catalog is ' +
       'literally tie-back. Graded 3 because it is the right garment type with two of the ' +
       'three distinctive attributes (turtle = high collar, tie).',
@@ -458,8 +458,14 @@ async function main(): Promise<void> {
     return a
   }, {})
   const judged = out.reduce((n, c) => n + c.judgments.length, 0)
-  console.log(`\nwrote ${out.length} cases, ${judged} judgments -> ${path.relative(REPO_ROOT, file)}`)
-  console.log(`slices: ${Object.entries(bySlice).map(([k, v]) => `${k} ${v}`).join(', ')}`)
+  console.log(
+    `\nwrote ${out.length} cases, ${judged} judgments -> ${path.relative(REPO_ROOT, file)}`,
+  )
+  console.log(
+    `slices: ${Object.entries(bySlice)
+      .map(([k, v]) => `${k} ${v}`)
+      .join(', ')}`,
+  )
 }
 
 try {

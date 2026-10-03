@@ -15,37 +15,110 @@
  */
 
 export const CATEGORY = [
-  'top', 'bottom', 'dress', 'outerwear', 'knitwear',
-  'swimwear', 'intimates', 'jumpsuit', 'accessory',
+  'top',
+  'bottom',
+  'dress',
+  'outerwear',
+  'knitwear',
+  'swimwear',
+  'intimates',
+  'jumpsuit',
+  'accessory',
 ] as const
 
 export const SUBCATEGORY = [
-  't-shirt', 'tank', 'camisole', 'blouse', 'shirt', 'polo', 'bodysuit',
-  'sweater', 'cardigan', 'hoodie', 'sweatshirt', 'vest',
-  'jacket', 'coat', 'blazer',
-  'jeans', 'trousers', 'shorts', 'skirt', 'leggings', 'joggers',
-  'mini-dress', 'midi-dress', 'maxi-dress', 'romper',
-  'bikini-top', 'bikini-bottom', 'swimsuit', 'bra-top',
+  't-shirt',
+  'tank',
+  'camisole',
+  'blouse',
+  'shirt',
+  'polo',
+  'bodysuit',
+  'sweater',
+  'cardigan',
+  'hoodie',
+  'sweatshirt',
+  'vest',
+  'jacket',
+  'coat',
+  'blazer',
+  'jeans',
+  'trousers',
+  'shorts',
+  'skirt',
+  'leggings',
+  'joggers',
+  'mini-dress',
+  'midi-dress',
+  'maxi-dress',
+  'romper',
+  'bikini-top',
+  'bikini-bottom',
+  'swimsuit',
+  'bra-top',
 ] as const
 
 export const SILHOUETTE = [
-  'fitted', 'slim', 'regular', 'relaxed', 'oversized', 'boxy',
-  'a-line', 'sheath', 'mermaid', 'wrap', 'shift', 'bodycon',
-  'flared', 'straight', 'wide-leg', 'tapered', 'baggy', 'bubble',
+  'fitted',
+  'slim',
+  'regular',
+  'relaxed',
+  'oversized',
+  'boxy',
+  'a-line',
+  'sheath',
+  'mermaid',
+  'wrap',
+  'shift',
+  'bodycon',
+  'flared',
+  'straight',
+  'wide-leg',
+  'tapered',
+  'baggy',
+  'bubble',
 ] as const
 
 export const NECKLINE = [
-  'crew', 'v-neck', 'scoop', 'square', 'sweetheart', 'boat', 'halter',
-  'strapless', 'one-shoulder', 'mock-neck', 'turtleneck', 'cowl',
-  'collared', 'mandarin-collar', 'collarless', 'u-neck', 'off-shoulder', 'plunge',
+  'crew',
+  'v-neck',
+  'scoop',
+  'square',
+  'sweetheart',
+  'boat',
+  'halter',
+  'strapless',
+  'one-shoulder',
+  'mock-neck',
+  'turtleneck',
+  'cowl',
+  'collared',
+  'mandarin-collar',
+  'collarless',
+  'u-neck',
+  'off-shoulder',
+  'plunge',
 ] as const
 
 export const SLEEVE_LENGTH = [
-  'sleeveless', 'cap', 'short', 'elbow', 'three-quarter', 'long', 'strapless',
+  'sleeveless',
+  'cap',
+  'short',
+  'elbow',
+  'three-quarter',
+  'long',
+  'strapless',
 ] as const
 
 export const LENGTH = [
-  'cropped', 'regular', 'longline', 'mini', 'midi', 'maxi', 'ankle', 'full',
+  'cropped',
+  'regular',
+  'longline',
+  'mini',
+  'midi',
+  'maxi',
+  'ankle',
+  'full',
 ] as const
 
 export const RISE = ['low-rise', 'mid-rise', 'high-rise'] as const
@@ -53,30 +126,95 @@ export const RISE = ['low-rise', 'mid-rise', 'high-rise'] as const
 export const FIT = ['fitted', 'regular', 'relaxed', 'oversized'] as const
 
 export const PATTERN = [
-  'solid', 'striped', 'floral', 'geometric', 'plaid', 'checked', 'polka-dot',
-  'animal', 'graphic', 'colorblock', 'tie-dye', 'textured', 'lace',
-  'ribbed', 'pointelle', 'jacquard',
+  'solid',
+  'striped',
+  'floral',
+  'geometric',
+  'plaid',
+  'checked',
+  'polka-dot',
+  'animal',
+  'graphic',
+  'colorblock',
+  'tie-dye',
+  'textured',
+  'lace',
+  'ribbed',
+  'pointelle',
+  'jacquard',
 ] as const
 
 export const DETAILS = [
-  'tie-back', 'self-tie', 'drawstring', 'button-front', 'half-button',
-  'zip-front', 'zip-back', 'cut-out', 'slit', 'ruched', 'smocked', 'shirred',
-  'pleated', 'pockets', 'belted', 'ruffle', 'lace-trim', 'embroidery',
-  'sequins', 'rhinestones', 'pearls', 'backless', 'open-back', 'corset-back',
-  'drop-shoulder', 'puff-sleeve', 'raw-hem', 'cuffed', 'elastic-waist', 'high-low',
+  'tie-back',
+  'self-tie',
+  'drawstring',
+  'button-front',
+  'half-button',
+  'zip-front',
+  'zip-back',
+  'cut-out',
+  'slit',
+  'ruched',
+  'smocked',
+  'shirred',
+  'pleated',
+  'pockets',
+  'belted',
+  'ruffle',
+  'lace-trim',
+  'embroidery',
+  'sequins',
+  'rhinestones',
+  'pearls',
+  'backless',
+  'open-back',
+  'corset-back',
+  'drop-shoulder',
+  'puff-sleeve',
+  'raw-hem',
+  'cuffed',
+  'elastic-waist',
+  'high-low',
 ] as const
 
 export const OCCASION = [
-  'everyday', 'work', 'evening', 'formal', 'beach', 'active', 'lounge',
+  'everyday',
+  'work',
+  'evening',
+  'formal',
+  'beach',
+  'active',
+  'lounge',
 ] as const
 
 export const SEASON = ['spring', 'summer', 'fall', 'winter', 'all-season'] as const
 
 export const COLORS = [
-  'white', 'off-white', 'ivory', 'cream', 'beige', 'tan', 'brown',
-  'black', 'grey', 'navy', 'blue', 'light-blue', 'denim',
-  'green', 'olive', 'teal', 'yellow', 'apricot', 'orange',
-  'pink', 'red', 'wine', 'purple', 'multicolor', 'print',
+  'white',
+  'off-white',
+  'ivory',
+  'cream',
+  'beige',
+  'tan',
+  'brown',
+  'black',
+  'grey',
+  'navy',
+  'blue',
+  'light-blue',
+  'denim',
+  'green',
+  'olive',
+  'teal',
+  'yellow',
+  'apricot',
+  'orange',
+  'pink',
+  'red',
+  'wine',
+  'purple',
+  'multicolor',
+  'print',
 ] as const
 
 /**
@@ -87,15 +225,43 @@ export const COLORS = [
  * fibre preference ranks on.
  */
 export const FABRIC = [
-  'jersey', 'knit', 'denim', 'chiffon', 'satin', 'lace', 'jacquard',
-  'poplin', 'twill', 'fleece', 'gauze', 'rib', 'waffle', 'mesh',
-  'corduroy', 'velvet', 'worsted', 'sweatfleece',
+  'jersey',
+  'knit',
+  'denim',
+  'chiffon',
+  'satin',
+  'lace',
+  'jacquard',
+  'poplin',
+  'twill',
+  'fleece',
+  'gauze',
+  'rib',
+  'waffle',
+  'mesh',
+  'corduroy',
+  'velvet',
+  'worsted',
+  'sweatfleece',
 ] as const
 
 export const FIBER = [
-  'cotton', 'polyester', 'elastane', 'nylon', 'viscose', 'modal', 'lyocell',
-  'cupro', 'linen', 'wool', 'cashmere', 'silk', 'acrylic', 'acetate',
-  'leather', 'other',
+  'cotton',
+  'polyester',
+  'elastane',
+  'nylon',
+  'viscose',
+  'modal',
+  'lyocell',
+  'cupro',
+  'linen',
+  'wool',
+  'cashmere',
+  'silk',
+  'acrylic',
+  'acetate',
+  'leather',
+  'other',
 ] as const
 
 /**
@@ -104,9 +270,7 @@ export const FIBER = [
  * they deliberately count as neither — a user who says "natural fibres" means
  * cotton and linen, not rayon.
  */
-export const NATURAL_FIBERS = [
-  'cotton', 'linen', 'wool', 'cashmere', 'silk', 'leather',
-] as const
+export const NATURAL_FIBERS = ['cotton', 'linen', 'wool', 'cashmere', 'silk', 'leather'] as const
 
 // ---------------------------------------------------------------------------
 // Vision-only garment geometry. These have no text equivalent anywhere in the
@@ -118,10 +282,23 @@ export const V_RISE = ['high', 'mid', 'low'] as const
 export const V_WAIST_POSITION = ['above-natural', 'natural', 'dropped', 'undefined'] as const
 export const V_HEM_BREAK = ['mini', 'above-knee', 'midi', 'mid-calf', 'ankle', 'floor'] as const
 export const V_SHOULDER_TREATMENT = [
-  'halter', 'strap', 'set-in', 'raglan', 'drop', 'off-shoulder', 'puff', 'structured',
+  'halter',
+  'strap',
+  'set-in',
+  'raglan',
+  'drop',
+  'off-shoulder',
+  'puff',
+  'structured',
 ] as const
 export const V_NECKLINE_WIDTH = [
-  'narrow-v', 'deep-v', 'scoop', 'wide-scoop', 'boat', 'crew', 'square',
+  'narrow-v',
+  'deep-v',
+  'scoop',
+  'wide-scoop',
+  'boat',
+  'crew',
+  'square',
 ] as const
 export const V_VOLUME = ['fitted', 'skimming', 'relaxed', 'voluminous'] as const
 export const V_VERTICAL_LINE = ['continuous', 'interrupted-waistband', 'colorblocked'] as const
@@ -129,7 +306,12 @@ export const V_WAIST_DEFINITION = ['defined', 'semi-defined', 'undefined'] as co
 export const V_DRAPE = ['fluid', 'structured', 'stiff', 'clingy'] as const
 export const V_STRUCTURE = ['unstructured', 'light', 'tailored'] as const
 export const V_FINISH_CUES = [
-  'visible-seams', 'lined', 'topstitching', 'raw-edge', 'french-seams', 'exposed-zip',
+  'visible-seams',
+  'lined',
+  'topstitching',
+  'raw-edge',
+  'french-seams',
+  'exposed-zip',
 ] as const
 
 export type Category = (typeof CATEGORY)[number]
@@ -200,7 +382,10 @@ export type VocabField = keyof typeof VOCAB
  */
 export function coerce(field: VocabField, value: unknown): string | null {
   if (typeof value !== 'string') return null
-  const needle = value.trim().toLowerCase().replace(/[\s_]+/g, '-')
+  const needle = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
   if (!needle) return null
   const allowed = VOCAB[field] as readonly string[]
   return allowed.includes(needle) ? needle : null

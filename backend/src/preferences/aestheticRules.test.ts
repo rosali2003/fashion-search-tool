@@ -1,9 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AESTHETIC_RULES, aestheticFit, aestheticReason, aestheticGuidance } from './aestheticRules.js'
 import {
-  AESTHETICS, SILHOUETTE_PREFS, MATERIAL_PREFS,
-  SILHOUETTE_TO_CATALOG, MATERIAL_TO_CATALOG, seedPreferenceDict, QUESTIONNAIRE_PRIOR,
+  AESTHETIC_RULES,
+  aestheticFit,
+  aestheticReason,
+  aestheticGuidance,
+} from './aestheticRules.js'
+import {
+  AESTHETICS,
+  SILHOUETTE_PREFS,
+  MATERIAL_PREFS,
+  SILHOUETTE_TO_CATALOG,
+  MATERIAL_TO_CATALOG,
+  seedPreferenceDict,
+  QUESTIONNAIRE_PRIOR,
 } from './options.js'
 import { SILHOUETTE, PATTERN, DETAILS, FIBER, NECKLINE } from '../normalize/vocab.js'
 
@@ -12,7 +22,11 @@ test('every Q5 aesthetic is reachable by exactly one rule', () => {
   // no rule fires for is a question the user answers to no effect.
   for (const cluster of AESTHETICS) {
     const matching = AESTHETIC_RULES.filter((r) => r.cluster === cluster)
-    assert.equal(matching.length, 1, `"${cluster}" should have exactly one rule, got ${matching.length}`)
+    assert.equal(
+      matching.length,
+      1,
+      `"${cluster}" should have exactly one rule, got ${matching.length}`,
+    )
   }
   for (const rule of AESTHETIC_RULES) {
     assert.ok(
@@ -87,8 +101,10 @@ test('eclectic inverts that ordering on the same two garments', () => {
 
 test('classic keys on shirting details and a natural fibre', () => {
   const shirt = aestheticFit('classic', {
-    pattern: 'striped', neckline: 'collared',
-    details: ['button-front', 'pockets'], primary_fiber: 'cotton',
+    pattern: 'striped',
+    neckline: 'collared',
+    details: ['button-front', 'pockets'],
+    primary_fiber: 'cotton',
   })
   assert.ok(shirt.score > 0.5)
   assert.match(aestheticReason(shirt.match) ?? '', /shirting/)

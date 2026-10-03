@@ -136,8 +136,8 @@ function galleryImages(html: string, styleId: string, preferredColor: string | n
   const urls = [
     ...new Set(
       [...html.matchAll(/https:\/\/media\.thereformation\.com\/image\/upload\/[^"'\\\s)&]+/gi)].map(
-        (m) => m[0]
-      )
+        (m) => m[0],
+      ),
     ),
   ]
 
@@ -154,7 +154,10 @@ function galleryImages(html: string, styleId: string, preferredColor: string | n
 
     const segment = `${id}/${color}/${tail}`
     if (bySegment.has(segment)) continue
-    bySegment.set(segment, `https://media.thereformation.com/image/upload/${LARGE_TRANSFORM}/PRD-SFCC/${segment}`)
+    bySegment.set(
+      segment,
+      `https://media.thereformation.com/image/upload/${LARGE_TRANSFORM}/PRD-SFCC/${segment}`,
+    )
   }
 
   // Sort by the .N index so the primary shot comes first.
@@ -192,9 +195,15 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
     // Sold-out products carry a single AggregateOffer with lowprice/highprice
     // and no per-size offers at all, instead of one Offer per size. Reading only
     // `price` left those with a null price and no sizes.
-    const aggregate = offers[0] as { lowprice?: string; lowPrice?: string; highprice?: string; highPrice?: string } | undefined
+    const aggregate = offers[0] as
+      | { lowprice?: string; lowPrice?: string; highprice?: string; highPrice?: string }
+      | undefined
     const rawPrice =
-      offers[0]?.price ?? aggregate?.lowprice ?? aggregate?.lowPrice ?? aggregate?.highprice ?? aggregate?.highPrice
+      offers[0]?.price ??
+      aggregate?.lowprice ??
+      aggregate?.lowPrice ??
+      aggregate?.highprice ??
+      aggregate?.highPrice
     const priceCents = rawPrice !== undefined ? parsePrice(String(rawPrice)) : null
 
     // Sizes are zero-padded: numeric US dress sizes (000, 002 …), which
@@ -271,7 +280,7 @@ async function run() {
       products.push(product)
       console.log(
         `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, ` +
-          `model ${product.model_height_cm ?? '?'}cm/${product.model_size ?? '?'}, material: ${product.material ?? 'n/a'}`
+          `model ${product.model_height_cm ?? '?'}cm/${product.model_size ?? '?'}, material: ${product.material ?? 'n/a'}`,
       )
     }
     await sleep(400)

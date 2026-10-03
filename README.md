@@ -19,13 +19,13 @@ pnpm dev:frontend          # :5173
 Try `cotton tie-back shirt, high collar, one tie` — it returns the right product at #1
 from a 298-item catalog with no LLM in the loop.
 
-| | |
-|---|---|
-| `pnpm refresh` | daily pipeline: scrape brands that are due → ingest → enrich |
-| `pnpm brands list` | per-brand scrape cadence; `pnpm brands set gap '2 weeks'` |
-| `pnpm eval` | retrieval metrics against the golden set ($0, ~3s) |
-| `pnpm test` | 57 unit tests |
-| `pnpm enrich -- --dry-run` | what the LLM passes would cost |
+|                            |                                                              |
+| -------------------------- | ------------------------------------------------------------ |
+| `pnpm refresh`             | daily pipeline: scrape brands that are due → ingest → enrich |
+| `pnpm brands list`         | per-brand scrape cadence; `pnpm brands set gap '2 weeks'`    |
+| `pnpm eval`                | retrieval metrics against the golden set ($0, ~3s)           |
+| `pnpm test`                | 57 unit tests                                                |
+| `pnpm enrich -- --dry-run` | what the LLM passes would cost                               |
 
 **Read [HANDOFF.md](./HANDOFF.md) before changing anything.** It documents the
 version-specific `pg_search` syntax, why BM25's `k1`/`b` cannot be tuned, why negation

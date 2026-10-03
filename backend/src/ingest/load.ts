@@ -72,7 +72,9 @@ export function loadRun(runDir: string, brands?: string[]): BrandFile[] {
   }
 
   if (out.length === 0) {
-    throw new Error(`No matching *_products.json in ${runDir}${brands ? ` for brands ${brands.join(',')}` : ''}`)
+    throw new Error(
+      `No matching *_products.json in ${runDir}${brands ? ` for brands ${brands.join(',')}` : ''}`,
+    )
   }
   return out
 }

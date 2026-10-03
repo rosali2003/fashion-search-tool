@@ -35,11 +35,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  ListObjectsV2Command,
-  PutObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3'
+import { ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const STORE = path.join(REPO_ROOT, 'output', 'images')
@@ -182,7 +178,9 @@ async function main(): Promise<void> {
   for (const u of uploads) {
     const prior = seen.get(u.key)
     if (prior) {
-      throw new Error(`key collision on ${u.key}: ${path.basename(prior)} vs ${path.basename(u.file)}`)
+      throw new Error(
+        `key collision on ${u.key}: ${path.basename(prior)} vs ${path.basename(u.file)}`,
+      )
     }
     seen.set(u.key, u.file)
   }
@@ -193,9 +191,7 @@ async function main(): Promise<void> {
     ...(endpoint ? { endpoint } : {}),
     // Omitted entirely when unset so the SDK falls back to its own credential
     // chain (shared config file, instance role) rather than sending empty keys.
-    ...(accessKeyId && secretAccessKey
-      ? { credentials: { accessKeyId, secretAccessKey } }
-      : {}),
+    ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
     maxAttempts: 5,
   })
 

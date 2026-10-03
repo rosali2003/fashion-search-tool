@@ -19,7 +19,13 @@ import { bm25Search } from '../../src/search/repository.js'
 import { capBrandShare } from '../../src/search/diversity.js'
 import { CANDIDATE_LIMIT, FIELD_BOOSTS, RERANK_WINDOW } from '../../src/search/config.js'
 import {
-  mean, mrrTop, ndcgAt, precisionAt, recallAt, stderr, zeroResultBehaviour,
+  mean,
+  mrrTop,
+  ndcgAt,
+  precisionAt,
+  recallAt,
+  stderr,
+  zeroResultBehaviour,
   type GoldenCase,
 } from './metrics.js'
 import { loadGolden } from './golden.js'
@@ -142,8 +148,13 @@ async function runCase(c: GoldenCase): Promise<CaseResult> {
  * when retrieval is perfect. Measuring at the window answers the question the
  * metric is named for.
  */
-async function perBrandRecall(cases: GoldenCase[], results: CaseResult[]): Promise<Record<string, number>> {
-  const urls = [...new Set(cases.flatMap((c) => c.judgments.filter((j) => j.grade >= 2).map((j) => j.url)))]
+async function perBrandRecall(
+  cases: GoldenCase[],
+  results: CaseResult[],
+): Promise<Record<string, number>> {
+  const urls = [
+    ...new Set(cases.flatMap((c) => c.judgments.filter((j) => j.grade >= 2).map((j) => j.url))),
+  ]
   if (urls.length === 0) return {}
 
   const rows = await db
@@ -168,7 +179,9 @@ async function perBrandRecall(cases: GoldenCase[], results: CaseResult[]): Promi
   })
 
   return Object.fromEntries(
-    Object.keys(total).sort().map((b) => [b, (hit[b] ?? 0) / total[b]]),
+    Object.keys(total)
+      .sort()
+      .map((b) => [b, (hit[b] ?? 0) / total[b]]),
   )
 }
 
@@ -176,7 +189,9 @@ function fmt(v: number | null, digits = 3): string {
   return v === null ? '  n/a' : v.toFixed(digits).padStart(5)
 }
 
-export async function runEval(cases: GoldenCase[]): Promise<{ summary: EvalSummary; results: CaseResult[] }> {
+export async function runEval(
+  cases: GoldenCase[],
+): Promise<{ summary: EvalSummary; results: CaseResult[] }> {
   const results: CaseResult[] = []
   for (const c of cases) results.push(await runCase(c))
 
@@ -215,20 +230,28 @@ export async function runEval(cases: GoldenCase[]): Promise<{ summary: EvalSumma
 
 function report(summary: EvalSummary, results: CaseResult[], verbose: boolean): void {
   const b = summary.boosts
-  console.log(`\nboosts  title ${b.title}  attrs ${b.attrs}  material ${b.material}  body ${b.body}`)
+  console.log(
+    `\nboosts  title ${b.title}  attrs ${b.attrs}  material ${b.material}  body ${b.body}`,
+  )
   console.log(`cases   ${summary.cases}   candidate window ${summary.candidateLimit}\n`)
 
-  console.log(`  nDCG@10        ${fmt(summary.ndcg10)}  ± ${fmt(summary.ndcg10_stderr)}   <- primary`)
+  console.log(
+    `  nDCG@10        ${fmt(summary.ndcg10)}  ± ${fmt(summary.ndcg10_stderr)}   <- primary`,
+  )
   console.log(`  Recall@120     ${fmt(summary.recall120)}          <- tunes field boosts`)
   console.log(`  Recall@10      ${fmt(summary.recall10)}`)
   console.log(`  Precision@10   ${fmt(summary.precision10)}`)
   console.log(`  MRR@10         ${fmt(summary.mrr10)}`)
-  console.log(`  zero-result    ${fmt(summary.zeroBehaviour)}          <- 1.0 = correctly returned nothing`)
+  console.log(
+    `  zero-result    ${fmt(summary.zeroBehaviour)}          <- 1.0 = correctly returned nothing`,
+  )
   console.log(`  gates          ${summary.gatesPassed}/${summary.gatesTotal}`)
 
   console.log('\nper slice:')
   for (const [slice, s] of Object.entries(summary.perSlice)) {
-    console.log(`  ${slice.padEnd(10)} n=${String(s.n).padStart(2)}  nDCG@10 ${fmt(s.ndcg10)}  Recall@120 ${fmt(s.recall120)}`)
+    console.log(
+      `  ${slice.padEnd(10)} n=${String(s.n).padStart(2)}  nDCG@10 ${fmt(s.ndcg10)}  Recall@120 ${fmt(s.recall120)}`,
+    )
   }
 
   console.log('\nper brand recall@120 (detects length-normalisation skew):')
@@ -288,16 +311,16 @@ async function main(): Promise<void> {
     console.log(`\nvs baseline (${base.at}):`)
     console.log(`  nDCG@10     ${d(summary.ndcg10, base.ndcg10)}`)
     console.log(`  Recall@120  ${d(summary.recall120, base.recall120)}`)
-    console.log(`  gates       ${summary.gatesPassed - base.gatesPassed >= 0 ? '+' : ''}${summary.gatesPassed - base.gatesPassed}`)
+    console.log(
+      `  gates       ${summary.gatesPassed - base.gatesPassed >= 0 ? '+' : ''}${summary.gatesPassed - base.gatesPassed}`,
+    )
   }
 
   // Append every run so regressions are visible over time.
   mkdirSync(RESULTS_DIR, { recursive: true })
-  writeFileSync(
-    path.join(RESULTS_DIR, 'history.jsonl'),
-    `${JSON.stringify(summary)}\n`,
-    { flag: 'a' },
-  )
+  writeFileSync(path.join(RESULTS_DIR, 'history.jsonl'), `${JSON.stringify(summary)}\n`, {
+    flag: 'a',
+  })
 
   if (flag('--gate')) {
     const failures: string[] = []

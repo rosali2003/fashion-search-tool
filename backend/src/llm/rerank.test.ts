@@ -47,7 +47,14 @@ test('long reasons are truncated to the 90-character contract', () => {
 
 test('out-of-range and duplicate indices are discarded', () => {
   const out = sanitizeRerank(
-    { results: [{ index: 0, reason: null }, { index: 0, reason: null }, { index: 99, reason: null }, { index: -1, reason: null }] },
+    {
+      results: [
+        { index: 0, reason: null },
+        { index: 0, reason: null },
+        { index: 99, reason: null },
+        { index: -1, reason: null },
+      ],
+    },
     5,
   )
   assert.equal(out.length, 1)

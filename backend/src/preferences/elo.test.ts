@@ -1,18 +1,30 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  applyComparison, replay, initialBrandScores, isProfileStable,
-  K_FACTOR, NEUTRAL, STABLE_AFTER_COMPARISONS, type Dimensions,
+  applyComparison,
+  replay,
+  initialBrandScores,
+  isProfileStable,
+  K_FACTOR,
+  NEUTRAL,
+  STABLE_AFTER_COMPARISONS,
+  type Dimensions,
 } from './elo.js'
 
 const fresh = (): Dimensions => ({ brand_scores: {}, material_pref: {}, silhouette_pref: {} })
 
 const side = (brand: string, fiber: string | null, sil: string | null) => ({
-  brand, primary_fiber: fiber, silhouette: sil,
+  brand,
+  primary_fiber: fiber,
+  silhouette: sil,
 })
 
 test('a win raises the winner and lowers the loser', () => {
-  const d = applyComparison(fresh(), side('aritzia', 'cotton', 'relaxed'), side('rihoas', 'polyester', 'bodycon'))
+  const d = applyComparison(
+    fresh(),
+    side('aritzia', 'cotton', 'relaxed'),
+    side('rihoas', 'polyester', 'bodycon'),
+  )
   assert.ok(d.brand_scores.aritzia > NEUTRAL)
   assert.ok(d.brand_scores.rihoas < NEUTRAL)
   assert.ok(d.material_pref.cotton > NEUTRAL)
@@ -22,7 +34,11 @@ test('a win raises the winner and lowers the loser', () => {
 test('scores stay clamped to [0,1] under sustained one-sided input', () => {
   let d = fresh()
   for (let i = 0; i < 500; i++) {
-    d = applyComparison(d, side('aritzia', 'cotton', 'relaxed'), side('rihoas', 'polyester', 'bodycon'))
+    d = applyComparison(
+      d,
+      side('aritzia', 'cotton', 'relaxed'),
+      side('rihoas', 'polyester', 'bodycon'),
+    )
   }
   assert.ok(d.brand_scores.aritzia <= 1)
   assert.ok(d.brand_scores.rihoas >= 0)
@@ -32,7 +48,11 @@ test('scores stay clamped to [0,1] under sustained one-sided input', () => {
 test('a same-brand pair generates no brand signal', () => {
   // Two garments from one brand say nothing about brand preference, which is why
   // the pair selector prefers cross-brand comparisons.
-  const d = applyComparison(fresh(), side('gap', 'cotton', 'relaxed'), side('gap', 'polyester', 'fitted'))
+  const d = applyComparison(
+    fresh(),
+    side('gap', 'cotton', 'relaxed'),
+    side('gap', 'polyester', 'fitted'),
+  )
   assert.equal(d.brand_scores.gap, undefined, 'brand must be untouched')
   assert.ok(d.material_pref.cotton > NEUTRAL, 'but material still moves')
 })
@@ -46,7 +66,11 @@ test('a dimension only one side has still produces signal', () => {
 test('the profile stabilises within the target number of comparisons', () => {
   let d = fresh()
   for (let i = 0; i < STABLE_AFTER_COMPARISONS; i++) {
-    d = applyComparison(d, side('aritzia', 'linen', 'relaxed'), side('rihoas', 'polyester', 'bodycon'))
+    d = applyComparison(
+      d,
+      side('aritzia', 'linen', 'relaxed'),
+      side('rihoas', 'polyester', 'bodycon'),
+    )
   }
   // The product plan targets a usable profile after 20 comparisons; at K=0.1 a
   // consistently-preferred brand should be clearly separated from neutral by then.

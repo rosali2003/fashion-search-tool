@@ -39,7 +39,11 @@ export interface SearchResult {
 function attributesOf(c: Candidate): string[] {
   return [
     c.subcategory ?? c.category,
-    c.silhouette, c.neckline, c.sleeve_length, c.length, c.rise,
+    c.silhouette,
+    c.neckline,
+    c.sleeve_length,
+    c.length,
+    c.rise,
     ...c.details.slice(0, 2),
   ].filter((v): v is string => Boolean(v))
 }
@@ -139,10 +143,14 @@ search.post('/', async (c) => {
   // would be balancing brand share across a set half of which is about to be
   // discarded anyway.
   const intent = expansion.value.attributes
-  const gated = applyTypeGate(candidates, {
-    category: typeof intent.category === 'string' ? intent.category : null,
-    subcategory: typeof intent.subcategory === 'string' ? intent.subcategory : null,
-  }, query)
+  const gated = applyTypeGate(
+    candidates,
+    {
+      category: typeof intent.category === 'string' ? intent.category : null,
+      subcategory: typeof intent.subcategory === 'string' ? intent.subcategory : null,
+    },
+    query,
+  )
 
   // --- 4. diversity guard ------------------------------------------------
   const windowed = capBrandShare(gated.kept, RERANK_WINDOW)
@@ -226,10 +234,15 @@ search.post('/', async (c) => {
   const cost = costUsd(usage)
   console.log(
     JSON.stringify({
-      level: 'info', stage: 'search', query_len: query.length,
-      candidates: candidates.length, gated_out: gated.dropped, results: results.length,
+      level: 'info',
+      stage: 'search',
+      query_len: query.length,
+      candidates: candidates.length,
+      gated_out: gated.dropped,
+      results: results.length,
       degraded: labels(expansion.degraded, reranked.degraded),
-      llm_calls: usage.calls, cost_usd: Number(cost.toFixed(6)),
+      llm_calls: usage.calls,
+      cost_usd: Number(cost.toFixed(6)),
       ms: Date.now() - started,
     }),
   )

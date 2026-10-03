@@ -5,16 +5,41 @@ import type { Candidate } from '../search/repository.js'
 
 function candidate(over: Partial<Candidate>): Candidate {
   return {
-    id: 1, brand: 'gap', name: 'x', name_variant: null, price_cents: 5000,
-    material_clean: null, primary_fiber: null, natural_ratio: null,
-    category: null, subcategory: null, silhouette: null, neckline: null,
-    sleeve_length: null, length: null, rise: null, fit: null, pattern: null,
-    colors: [], details: [], occasion: [],
-    v_rise: null, v_waist_position: null, v_hem_break: null,
-    v_shoulder_treatment: null, v_neckline_width: null, v_volume: null,
-    v_vertical_line: null, v_waist_definition: null, v_drape: null, v_structure: null,
-    product_url: 'https://x/1', image_hashes: [], description_clean: null,
-    size_range: [], bm25_score: 1,
+    id: 1,
+    brand: 'gap',
+    name: 'x',
+    name_variant: null,
+    price_cents: 5000,
+    material_clean: null,
+    primary_fiber: null,
+    natural_ratio: null,
+    category: null,
+    subcategory: null,
+    silhouette: null,
+    neckline: null,
+    sleeve_length: null,
+    length: null,
+    rise: null,
+    fit: null,
+    pattern: null,
+    colors: [],
+    details: [],
+    occasion: [],
+    v_rise: null,
+    v_waist_position: null,
+    v_hem_break: null,
+    v_shoulder_treatment: null,
+    v_neckline_width: null,
+    v_volume: null,
+    v_vertical_line: null,
+    v_waist_definition: null,
+    v_drape: null,
+    v_structure: null,
+    product_url: 'https://x/1',
+    image_hashes: [],
+    description_clean: null,
+    size_range: [],
+    bm25_score: 1,
     ...over,
   }
 }
@@ -163,6 +188,8 @@ test('relevance still dominates preference across a wide window', () => {
 })
 
 test('the preference weight is in a sane range', () => {
-  assert.ok(PREFERENCE_WEIGHT > 0 && PREFERENCE_WEIGHT < 0.5,
-    'above 0.5 preference would outrank relevance, which is not search any more')
+  assert.ok(
+    PREFERENCE_WEIGHT > 0 && PREFERENCE_WEIGHT < 0.5,
+    'above 0.5 preference would outrank relevance, which is not search any more',
+  )
 })

@@ -27,12 +27,13 @@ const ALL_BRANDS = [
   'reformation',
   'madewell',
 ] as const
-type Brand = typeof ALL_BRANDS[number]
+type Brand = (typeof ALL_BRANDS)[number]
 
 const requested = process.argv.slice(2) as Brand[]
-const brands = requested.length > 0
-  ? requested.filter(b => (ALL_BRANDS as readonly string[]).includes(b))
-  : [...ALL_BRANDS]
+const brands =
+  requested.length > 0
+    ? requested.filter((b) => (ALL_BRANDS as readonly string[]).includes(b))
+    : [...ALL_BRANDS]
 
 if (brands.length === 0) {
   console.error(`Unknown brand(s). Valid: ${ALL_BRANDS.join(', ')}`)

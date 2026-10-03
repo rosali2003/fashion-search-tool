@@ -23,7 +23,11 @@ interface Rule {
 
 /** Most specific first. The first match wins. */
 const GARMENT_RULES: Rule[] = [
-  { re: wp('bikini top', 'swim top', 'bralette top'), category: 'swimwear', subcategory: 'bikini-top' },
+  {
+    re: wp('bikini top', 'swim top', 'bralette top'),
+    category: 'swimwear',
+    subcategory: 'bikini-top',
+  },
   { re: wp('bikini bottom', 'swim bottom'), category: 'swimwear', subcategory: 'bikini-bottom' },
   { re: wp('one[- ]?piece', 'swimsuit', 'maillot'), category: 'swimwear', subcategory: 'swimsuit' },
   { re: wp('bikini'), category: 'swimwear', subcategory: 'bikini-top' },
@@ -42,11 +46,23 @@ const GARMENT_RULES: Rule[] = [
   { re: wp('sweatshirt'), category: 'knitwear', subcategory: 'sweatshirt' },
   { re: wp('cardigan'), category: 'knitwear', subcategory: 'cardigan' },
   { re: wp('sweater vest'), category: 'knitwear', subcategory: 'vest' },
-  { re: wp('sweater', 'jumper', 'pullover', 'rollneck'), category: 'knitwear', subcategory: 'sweater' },
+  {
+    re: wp('sweater', 'jumper', 'pullover', 'rollneck'),
+    category: 'knitwear',
+    subcategory: 'sweater',
+  },
 
   { re: wp('blazer'), category: 'outerwear', subcategory: 'blazer' },
-  { re: wp('trench', 'parka', 'puffer', 'overcoat', 'coat'), category: 'outerwear', subcategory: 'coat' },
-  { re: wp('jacket', 'windbreaker', 'anorak', 'bomber'), category: 'outerwear', subcategory: 'jacket' },
+  {
+    re: wp('trench', 'parka', 'puffer', 'overcoat', 'coat'),
+    category: 'outerwear',
+    subcategory: 'coat',
+  },
+  {
+    re: wp('jacket', 'windbreaker', 'anorak', 'bomber'),
+    category: 'outerwear',
+    subcategory: 'jacket',
+  },
 
   // Bare "Tee" is Rihoas's naming convention for roughly 14 products ("White
   // Round Neck Geometric Button Tee"), all of which had a null category until
@@ -68,7 +84,10 @@ const GARMENT_RULES: Rule[] = [
   // Sweater vest is caught above; a bare vest is outerwear.
   { re: wp('vest', 'gilet'), category: 'outerwear', subcategory: 'vest' },
 
-  { re: wp('necklace', 'earring', 'bracelet', 'ring', 'bag', 'belt', 'scarf', 'hat', 'cap', 'sock'), category: 'accessory' },
+  {
+    re: wp('necklace', 'earring', 'bracelet', 'ring', 'bag', 'belt', 'scarf', 'hat', 'cap', 'sock'),
+    category: 'accessory',
+  },
 
   // Deliberately last: a bare "top" would otherwise swallow "bikini top".
   { re: wp('top'), category: 'top' },
@@ -242,12 +261,53 @@ const COLOR_PATTERNS: [RegExp, string][] = [
  * queries it has no business answering.
  */
 const OCCASION_PATTERNS: [RegExp, string][] = [
-  [w('pyjama', 'pajama', '\\bpj\\b', 'sleep', 'lounge', 'robe', 'cozy', 'cosy',
-     'sweatfleece', 'fleece', 'sweatpant', 'jogger', 'hoodie', 'sweatshirt'), 'lounge'],
-  [w('swim', 'bikini', 'beach', 'surfside', 'vacation', 'resort', 'cover[- ]up',
-     'poolside', 'sail'), 'beach'],
-  [w('active', 'activewear', 'sport', 'training', 'workout', 'performance',
-     'dry[- ]ex', 'running', 'yoga'), 'active'],
+  [
+    w(
+      'pyjama',
+      'pajama',
+      '\\bpj\\b',
+      'sleep',
+      'lounge',
+      'robe',
+      'cozy',
+      'cosy',
+      'sweatfleece',
+      'fleece',
+      'sweatpant',
+      'jogger',
+      'hoodie',
+      'sweatshirt',
+    ),
+    'lounge',
+  ],
+  [
+    w(
+      'swim',
+      'bikini',
+      'beach',
+      'surfside',
+      'vacation',
+      'resort',
+      'cover[- ]up',
+      'poolside',
+      'sail',
+    ),
+    'beach',
+  ],
+  [
+    w(
+      'active',
+      'activewear',
+      'sport',
+      'training',
+      'workout',
+      'performance',
+      'dry[- ]ex',
+      'running',
+      'yoga',
+    ),
+    'active',
+  ],
   [w('blazer', 'tailored', 'suit', 'office', 'workwear', 'trouser'), 'work'],
   [w('gown', 'formal', 'wedding', 'bridal'), 'formal'],
   [w('cocktail', 'party', 'evening', 'sequin', 'bustier', 'satin'), 'evening'],
@@ -262,10 +322,38 @@ const OCCASION_PATTERNS: [RegExp, string][] = [
  * add noise to a facet the styling rules never consult.
  */
 const SEASON_PATTERNS: [RegExp, string][] = [
-  [w('fleece', 'sweatfleece', 'thermal', 'heattech', 'puffer', 'quilted',
-     'wool', 'cashmere', 'parka', 'overcoat', 'turtleneck'), 'winter'],
-  [w('linen', 'gauze', 'chiffon', 'seersucker', 'swim', 'bikini', 'beach',
-     'sleeveless', 'tank', 'camisole', 'sundress'), 'summer'],
+  [
+    w(
+      'fleece',
+      'sweatfleece',
+      'thermal',
+      'heattech',
+      'puffer',
+      'quilted',
+      'wool',
+      'cashmere',
+      'parka',
+      'overcoat',
+      'turtleneck',
+    ),
+    'winter',
+  ],
+  [
+    w(
+      'linen',
+      'gauze',
+      'chiffon',
+      'seersucker',
+      'swim',
+      'bikini',
+      'beach',
+      'sleeveless',
+      'tank',
+      'camisole',
+      'sundress',
+    ),
+    'summer',
+  ],
 ]
 
 function first(patterns: [RegExp, string][], text: string): string | null {
@@ -306,7 +394,8 @@ export function applyRules(name: string, description: string | null): RuleAttrib
   const n = name
   const both = `${name} ${description ?? ''}`
 
-  const garment = GARMENT_RULES.find((r) => r.re.test(n)) ?? GARMENT_RULES.find((r) => r.re.test(both))
+  const garment =
+    GARMENT_RULES.find((r) => r.re.test(n)) ?? GARMENT_RULES.find((r) => r.re.test(both))
 
   // Colour comes from the name only. Descriptions mention colours the garment
   // is not ("pairs well with black"), which would poison the facet.

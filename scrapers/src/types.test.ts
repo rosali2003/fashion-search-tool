@@ -5,9 +5,9 @@ import { normalizeSize, normalizeSizes, parseHeightCm } from './types.js'
 test('model height parses the forms retail copy actually uses', () => {
   // Aritzia and Uniqlo both publish model height, in different formats and with
   // several different apostrophe characters.
-  assert.equal(parseHeightCm("5'9\""), 175)
+  assert.equal(parseHeightCm('5\'9"'), 175)
   assert.equal(parseHeightCm('5’9”'), 175)
-  assert.equal(parseHeightCm("Model is 5'10\" and wears a size XS"), 178)
+  assert.equal(parseHeightCm('Model is 5\'10" and wears a size XS'), 178)
   assert.equal(parseHeightCm('Height:5\'8"/173cm'), 173, 'metric wins when both are present')
   assert.equal(parseHeightCm('175cm'), 175)
   assert.equal(parseHeightCm('175 cm'), 175)
@@ -15,7 +15,7 @@ test('model height parses the forms retail copy actually uses', () => {
 })
 
 test('implausible heights are rejected rather than stored', () => {
-  for (const bad of [null, undefined, '', 'no height here', "12'4\"", '999cm', '40cm']) {
+  for (const bad of [null, undefined, '', 'no height here', '12\'4"', '999cm', '40cm']) {
     assert.equal(parseHeightCm(bad as string | null), null, `${bad} must not parse`)
   }
 })
@@ -45,7 +45,11 @@ test('size labels normalise, and non-sizes are rejected', () => {
   // Non-strings reach this from live API payloads. A number is a real size; an
   // object is what Uniqlo's `display` field became, and it must not crash.
   assert.equal(normalizeSize(28), '28', 'a numeric size is still a size')
-  assert.equal(normalizeSize({ showFlag: true, chipType: 0 }), null, "Uniqlo's display object is not a size")
+  assert.equal(
+    normalizeSize({ showFlag: true, chipType: 0 }),
+    null,
+    "Uniqlo's display object is not a size",
+  )
   assert.equal(normalizeSize(null), null)
   assert.equal(normalizeSize(undefined), null)
 
@@ -56,10 +60,11 @@ test('size labels normalise, and non-sizes are rejected', () => {
 })
 
 test('size lists de-duplicate and drop unparseable entries', () => {
-  assert.deepEqual(
-    normalizeSizes(['XS', 'xs', 'S', null, '00 WHITE', 'M', undefined, 'M']),
-    ['XS', 'S', 'M'],
-  )
+  assert.deepEqual(normalizeSizes(['XS', 'xs', 'S', null, '00 WHITE', 'M', undefined, 'M']), [
+    'XS',
+    'S',
+    'M',
+  ])
   assert.deepEqual(normalizeSizes([]), [])
   assert.deepEqual(normalizeSizes([null, 'garbage']), [])
 })

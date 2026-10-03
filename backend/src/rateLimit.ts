@@ -86,14 +86,10 @@ export async function rateLimit(c: Context, next: Next): Promise<Response | void
 
   if (times.length >= LIMIT) {
     const retryAfter = Math.ceil((WINDOW_MS - (now - times[0]!)) / 1000)
-    console.log(
-      JSON.stringify({ level: 'warn', stage: 'rate_limit', key, hits: times.length }),
-    )
-    return c.json(
-      { error: 'Too many requests. Try again shortly.' },
-      429,
-      { 'Retry-After': String(retryAfter) },
-    )
+    console.log(JSON.stringify({ level: 'warn', stage: 'rate_limit', key, hits: times.length }))
+    return c.json({ error: 'Too many requests. Try again shortly.' }, 429, {
+      'Retry-After': String(retryAfter),
+    })
   }
 
   times.push(now)

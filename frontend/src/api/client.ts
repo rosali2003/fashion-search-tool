@@ -1,5 +1,10 @@
 import type {
-  AuthSession, OnboardingInput, OnboardingOptions, PairItem, Profile, SearchResponse,
+  AuthSession,
+  OnboardingInput,
+  OnboardingOptions,
+  PairItem,
+  Profile,
+  SearchResponse,
 } from './types.js'
 
 /**
@@ -13,8 +18,14 @@ let currentUserId: string | null = null
 let sessionVersion = 0
 
 export const getUserId = (): string | null => currentUserId
-export const setUserId = (id: string): void => { sessionVersion++; currentUserId = id }
-export const clearUserId = (): void => { sessionVersion++; currentUserId = null }
+export const setUserId = (id: string): void => {
+  sessionVersion++
+  currentUserId = id
+}
+export const clearUserId = (): void => {
+  sessionVersion++
+  currentUserId = null
+}
 
 export async function fetchSession(): Promise<AuthSession> {
   const version = ++sessionVersion
@@ -26,11 +37,15 @@ export async function fetchSession(): Promise<AuthSession> {
 
 async function authMutation(path: string, body: object = {}, method = 'POST'): Promise<void> {
   sessionVersion++
-  await json(await fetch(`/api/auth/${path}`, {
-    // `method` is always a mutating verb here; the rule misreads the variable as GET.
-    // oxlint-disable-next-line unicorn/no-invalid-fetch-options
-    method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-  }))
+  await json(
+    await fetch(`/api/auth/${path}`, {
+      // `method` is always a mutating verb here; the rule misreads the variable as GET.
+      // oxlint-disable-next-line unicorn/no-invalid-fetch-options
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  )
   sessionVersion++
 }
 
@@ -39,8 +54,10 @@ export async function logout(): Promise<void> {
   clearUserId()
 }
 
-export const requestEmailCode = (email: string, link: boolean): Promise<void> => authMutation('email/request', { email, link })
-export const verifyEmailCode = (code: string): Promise<void> => authMutation('email/verify', { code })
+export const requestEmailCode = (email: string, link: boolean): Promise<void> =>
+  authMutation('email/request', { email, link })
+export const verifyEmailCode = (code: string): Promise<void> =>
+  authMutation('email/verify', { code })
 export const updateName = (name: string): Promise<void> => authMutation('name', { name }, 'PUT')
 
 async function json<T>(res: Response): Promise<T> {
@@ -93,7 +110,10 @@ export async function fetchProfile(userId: string): Promise<Profile> {
   return json<Profile>(await fetch(`/api/users/${userId}`))
 }
 
-export async function suggestPair(userId: string, productIds: number[]): Promise<PairItem[] | null> {
+export async function suggestPair(
+  userId: string,
+  productIds: number[],
+): Promise<PairItem[] | null> {
   const res = await fetch(`/api/users/${userId}/pair`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

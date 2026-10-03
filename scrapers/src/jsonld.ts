@@ -147,7 +147,9 @@ export function decodeEntities(text: string): string {
 
 /** Strip tags and collapse whitespace. Shared by every HTML-description reader. */
 export function stripHtml(html: string): string {
-  return decodeEntities(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+  return decodeEntities(html.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /**

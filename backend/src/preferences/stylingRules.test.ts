@@ -19,8 +19,16 @@ test('every onboarding answer is reachable by at least one rule', () => {
 
 test('a petite profile prefers high rise over a dropped waist', () => {
   const profile = { body_type: 'petite' }
-  const highRise = stylingFit(profile, { v_rise: 'high', v_vertical_line: 'continuous', v_hem_break: 'midi' })
-  const dropped = stylingFit(profile, { v_waist_position: 'dropped', v_volume: 'voluminous', v_hem_break: 'floor' })
+  const highRise = stylingFit(profile, {
+    v_rise: 'high',
+    v_vertical_line: 'continuous',
+    v_hem_break: 'midi',
+  })
+  const dropped = stylingFit(profile, {
+    v_waist_position: 'dropped',
+    v_volume: 'voluminous',
+    v_hem_break: 'floor',
+  })
 
   assert.ok(highRise.score > dropped.score, `${highRise.score} should beat ${dropped.score}`)
   assert.ok(highRise.score > 0.5, 'a satisfying garment scores above neutral')
@@ -31,7 +39,11 @@ test('a petite profile prefers high rise over a dropped waist', () => {
 test('wide shoulders prefer a halter over an off-shoulder puff sleeve', () => {
   const profile = { shoulders: 'wide' }
   const halter = stylingFit(profile, { v_shoulder_treatment: 'halter', neckline: 'halter' })
-  const puff = stylingFit(profile, { v_shoulder_treatment: 'off-shoulder', neckline: 'boat', details: ['puff-sleeve'] })
+  const puff = stylingFit(profile, {
+    v_shoulder_treatment: 'off-shoulder',
+    neckline: 'boat',
+    details: ['puff-sleeve'],
+  })
   assert.ok(halter.score > puff.score)
   assert.match(halter.matches[0].rule.because, /shoulder width/)
 })
@@ -67,7 +79,10 @@ test('multiple matching rules combine', () => {
 test('conflicting rules do not produce a nonsensical score', () => {
   // Long torso wants a high waist; short torso wants a low one. A profile cannot
   // hold both, but the scorer must stay in range for any input it is given.
-  const fit = stylingFit({ torso: 'long', body_type: 'petite' }, { v_rise: 'low', v_waist_position: 'dropped' })
+  const fit = stylingFit(
+    { torso: 'long', body_type: 'petite' },
+    { v_rise: 'low', v_waist_position: 'dropped' },
+  )
   assert.ok(fit.score >= 0 && fit.score <= 1)
 })
 

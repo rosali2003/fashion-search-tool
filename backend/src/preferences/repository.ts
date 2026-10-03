@@ -1,6 +1,13 @@
 import { db } from '../db/index.js'
 import type { UserPreferences } from './affinity.js'
-import { initialBrandScores, NEUTRAL, type ComparisonSide, type Dimensions, applyComparison, replay } from './elo.js'
+import {
+  initialBrandScores,
+  NEUTRAL,
+  type ComparisonSide,
+  type Dimensions,
+  applyComparison,
+  replay,
+} from './elo.js'
 import { seedPreferenceDict, SILHOUETTE_TO_CATALOG, MATERIAL_TO_CATALOG } from './options.js'
 
 /** Brands currently in the catalog, for seeding brand priors. */
@@ -143,7 +150,11 @@ export async function updatePreferences(userId: string, input: OnboardingInput):
     patch.brand_scores = JSON.stringify(initialBrandScores(brands, input.selectedBrands))
   }
 
-  await db.updateTable('user_preferences').set(patch as never).where('user_id', '=', userId).execute()
+  await db
+    .updateTable('user_preferences')
+    .set(patch as never)
+    .where('user_id', '=', userId)
+    .execute()
 }
 
 async function sideOf(productId: number): Promise<ComparisonSide | null> {
@@ -221,8 +232,12 @@ export async function replayUser(userId: string, k?: number): Promise<Dimensions
     .innerJoin('products as w', 'w.id', 'c.winner_product_id')
     .innerJoin('products as l', 'l.id', 'c.loser_product_id')
     .select([
-      'w.brand as w_brand', 'w.primary_fiber as w_fiber', 'w.silhouette as w_sil',
-      'l.brand as l_brand', 'l.primary_fiber as l_fiber', 'l.silhouette as l_sil',
+      'w.brand as w_brand',
+      'w.primary_fiber as w_fiber',
+      'w.silhouette as w_sil',
+      'l.brand as l_brand',
+      'l.primary_fiber as l_fiber',
+      'l.silhouette as l_sil',
     ])
     .where('c.user_id', '=', userId)
     .orderBy('c.created_at', 'asc')

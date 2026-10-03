@@ -18,9 +18,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 
   await db.schema
     .createTable('user_preferences')
-    .addColumn('user_id', 'uuid', (c) =>
-      c.primaryKey().references('users.id').onDelete('cascade'),
-    )
+    .addColumn('user_id', 'uuid', (c) => c.primaryKey().references('users.id').onDelete('cascade'))
 
     // --- declared at onboarding --------------------------------------------
     // Body proportions. These only became meaningful once vision extraction

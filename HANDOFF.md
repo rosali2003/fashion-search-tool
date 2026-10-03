@@ -12,15 +12,15 @@ fits you.
 
 ## Stack
 
-| Layer | Tech |
-|---|---|
-| Retrieval | **BM25 via ParadeDB `pg_search`** (Tantivy inside Postgres) |
-| Database | Postgres 17 from `paradedb/paradedb:0.23.1-pg17`, host port **5433** |
-| Query builder | Kysely — except BM25 queries, which are raw SQL in one file |
-| LLM | **OpenAI or Anthropic** — `gpt-5-nano` by default; query expansion, reranking, attribute + vision extraction |
-| Backend | Node + Hono, run via `tsx`, no build step |
-| Frontend | React 18 + Vite, zero runtime dependencies beyond React |
-| Tests | `node:test` via tsx — no test framework installed |
+| Layer         | Tech                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| Retrieval     | **BM25 via ParadeDB `pg_search`** (Tantivy inside Postgres)                                                  |
+| Database      | Postgres 17 from `paradedb/paradedb:0.23.1-pg17`, host port **5433**                                         |
+| Query builder | Kysely — except BM25 queries, which are raw SQL in one file                                                  |
+| LLM           | **OpenAI or Anthropic** — `gpt-5-nano` by default; query expansion, reranking, attribute + vision extraction |
+| Backend       | Node + Hono, run via `tsx`, no build step                                                                    |
+| Frontend      | React 18 + Vite, zero runtime dependencies beyond React                                                      |
+| Tests         | `node:test` via tsx — no test framework installed                                                            |
 
 **No embeddings, no vector index.** Semantic reach comes from a synonym map applied at
 both ingest and query time, plus LLM query expansion.
@@ -42,39 +42,40 @@ pnpm dev:frontend             # :5173
 The API key is optional. Without one the LLM stages degrade and search still works —
 a designed state, not a broken one, and the UI says so honestly.
 
-| Command | What it does |
-|---|---|
-| `pnpm refresh` | scrape brands that are due → ingest → enrich. The daily cron entry point |
-| `pnpm brands list` | each brand's scrape cadence, last crawl and next due. `set <slug> '<interval>'` changes it |
-| `pnpm ingest -- --report` | deterministic ingest, prints facet coverage |
-| `pnpm enrich -- --dry-run` | shows what the LLM passes would cost, spends nothing |
-| `pnpm eval` | retrieval metrics against the golden set. $0, ~3s |
-| `pnpm eval -- --gate` | same, non-zero exit on a failed gate |
-| `pnpm test` | 79 unit tests |
-| `pnpm --filter backend exec tsx evals/src/sweep.ts` | field-boost sweep |
+| Command                                             | What it does                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `pnpm refresh`                                      | scrape brands that are due → ingest → enrich. The daily cron entry point                   |
+| `pnpm brands list`                                  | each brand's scrape cadence, last crawl and next due. `set <slug> '<interval>'` changes it |
+| `pnpm ingest -- --report`                           | deterministic ingest, prints facet coverage                                                |
+| `pnpm enrich -- --dry-run`                          | shows what the LLM passes would cost, spends nothing                                       |
+| `pnpm eval`                                         | retrieval metrics against the golden set. $0, ~3s                                          |
+| `pnpm eval -- --gate`                               | same, non-zero exit on a failed gate                                                       |
+| `pnpm test`                                         | 79 unit tests                                                                              |
+| `pnpm --filter backend exec tsx evals/src/sweep.ts` | field-boost sweep                                                                          |
 
 ---
 
 ## Current state
 
 **Working end to end.** 355 active products, search + brand filters + personalisation
-+ A/B learning + the full daily pipeline. Enrichment has run: 297 products have vision
-geometry from `gpt-5-mini`, 272 have LLM text attributes.
+
+- A/B learning + the full daily pipeline. Enrichment has run: 297 products have vision
+  geometry from `gpt-5-mini`, 272 have LLM text attributes.
 
 Retrieval quality on the 27-case golden set (retrieval only, no LLM):
 
-| Metric | Value |
-|---|---|
-| nDCG@10 | 0.713 ± 0.074 |
-| Recall@120 | 0.957 |
-| Case gates | 14/14 |
-| Zero-result behaviour | 1.000 |
+| Metric                | Value         |
+| --------------------- | ------------- |
+| nDCG@10               | 0.713 ± 0.074 |
+| Recall@120            | 0.957         |
+| Case gates            | 14/14         |
+| Zero-result behaviour | 1.000         |
 
 Per slice: `material` 0.955 · `brand` 0.948 · `attribute` 0.862 · `canary` 0.716 ·
 `vague` 0.491 · **`negation` 0.017**.
 
-**The canary query works on retrieval alone.** *"cotton tie-back shirt, high collar,
-one tie"* returns `Off White Turtle Tie Regular Sleeve Shirt` at **#1** from BM25 with
+**The canary query works on retrieval alone.** _"cotton tie-back shirt, high collar,
+one tie"_ returns `Off White Turtle Tie Regular Sleeve Shirt` at **#1** from BM25 with
 no LLM. Note the live `/api/search` path can differ once reranking is on — see the
 pooling caveat in Open work.
 
@@ -189,7 +190,7 @@ them. They now go into the rerank prompt as an explicit exclusion list. Soft by
 construction — the model weighs it, so a mis-parsed negation costs precision rather than
 emptying the page.
 
-Observed on *"maxi dress that is not floral"*: **0 floral products in the top 10**, with
+Observed on _"maxi dress that is not floral"_: **0 floral products in the top 10**, with
 the top result's reason ending "non-floral match". The retrieval-only eval still reports
 the `negation` slice at 0.017 and always will — it does not run the reranker. Only
 `--full` can see this.
@@ -197,7 +198,7 @@ the `negation` slice at 0.017 and always will — it does not run the reranker. 
 ### Preference blending is additive, and was silently broken once
 
 The first implementation used `relevance × (0.5 + 0.5 × affinity)` and produced ranking
-*identical* to unpersonalised order for every query. On a cold profile the achievable
+_identical_ to unpersonalised order for every query. On a cold profile the achievable
 affinity spread is ~0.04 while overcoming one rank needs ~0.16, because most components
 are neutral until ELO has learned something. Preferences were computed, attached to the
 response, and ignored.
@@ -244,7 +245,7 @@ describing the photograph.
 
 **Reranking.** On the canary query, BM25 alone puts the correct product first. nano's
 rerank replaced it with a peplum top and justified the choice with
-*"has a tie feature? (no tie)"* — stating the disqualifying fact and ranking the item
+_"has a tie feature? (no tie)"_ — stating the disqualifying fact and ranking the item
 first anyway. It also truncated ten results to two.
 
 Both now route to `gpt-5-mini` via `STAGE_DEFAULTS` in models.ts. Extraction and
@@ -260,7 +261,7 @@ enum extraction cost 658 output tokens, 640 of them reasoning. At
 ### Absence from a crawl is not absence from the catalog
 
 The scrapers cap at `MAX_PRODUCTS` across a handful of listing pages, so each run
-samples a *different* subset as listing order shifts. **The catalog is a sample, not a
+samples a _different_ subset as listing order shifts. **The catalog is a sample, not a
 census.** Two Aritzia crawls one day apart shared only part of their assortment, and
 deactivating on first absence removed 8 products that were almost certainly still for
 sale — including every halter top the golden set referenced.
@@ -271,7 +272,7 @@ Re-ingesting an old run directory must not make six-week-old products look fresh
 seen; that is how a June snapshot and an August one ended up active at once.
 
 A consequence worth accepting: within the staleness window the active set is the
-*union* of recent samples, so the corpus is larger than any single crawl. That is more
+_union_ of recent samples, so the corpus is larger than any single crawl. That is more
 truthful than pretending one capped sample is the whole catalog.
 
 ### Resolution must not overwrite its own inputs
@@ -296,20 +297,20 @@ by the step immediately before it.
 
 `ENRICHMENT_OWNED` in upsert.ts lists the excluded columns explicitly. It is a list and
 not a prefix match on purpose: a prefix rule on `attributes_` also caught
-`attributes_version`, which is the *normaliser* marker ingest owns and the
+`attributes_version`, which is the _normaliser_ marker ingest owns and the
 skip-unchanged check compares against — so it never advanced, every row looked stale,
 and ingest stopped skipping anything. The two concerns share a prefix but not an owner.
 
 ### Fail-open protects correctness, not latency — hence the circuit breaker
 
 `withFallback` guarantees a search never fails when the provider is down. It does
-nothing about the search being *slow*. Measured with a valid OpenAI key on an unpaid
+nothing about the search being _slow_. Measured with a valid OpenAI key on an unpaid
 account:
 
-| | latency | results |
-|---|---|---|
-| Before the breaker | **4,204ms** | correct |
-| After | **35ms** | identical |
+|                    | latency     | results   |
+| ------------------ | ----------- | --------- |
+| Before the breaker | **4,204ms** | correct   |
+| After              | **35ms**    | identical |
 
 Every request was paying 1,500ms of expansion timeout plus ~2,200ms of SDK retries to
 arrive at the same fallback. `llm/breaker.ts` distinguishes failures that retrying can
@@ -346,8 +347,13 @@ Both keys can be set at once; only the active model's is read, which makes an A/
 one-variable change. The server prints its resolution at boot:
 
 ```json
-{"model":"gpt-5-nano","provider":"openai","ready":false,"keys_present":[],
- "note":"OPENAI_API_KEY is not set — LLM stages will degrade to BM25-only"}
+{
+  "model": "gpt-5-nano",
+  "provider": "openai",
+  "ready": false,
+  "keys_present": [],
+  "note": "OPENAI_API_KEY is not set — LLM stages will degrade to BM25-only"
+}
 ```
 
 **Why `gpt-5-nano` is the default.** ~17× cheaper per search than `claude-haiku-4-5` on
@@ -375,7 +381,7 @@ one doing real judgement, and the one where a nano-class model is most likely to
 disappoint. Run `pnpm eval -- --full --repeat 3` on both before trusting the default.
 
 **One known gap:** the vision cache keys on `vision_image_set_hash` + `vision_version`,
-not on the model. Switching providers after a backfill will *not* re-extract, so you can
+not on the model. Switching providers after a backfill will _not_ re-extract, so you can
 end up with mixed-provider geometry. Use `--reextract` if that matters.
 
 ### The golden set has a shelf life, and it is shorter than you think
@@ -387,11 +393,11 @@ entirely; cashmere and wool appeared.
 
 Run against the stale set, the metrics read as a catastrophic regression:
 
-| | before re-authoring | after |
-|---|---|---|
-| nDCG@10 | 0.370 | 0.734 |
-| Recall@120 | 0.553 | 0.957 |
-| Gates | 7/13 | 14/14 |
+|            | before re-authoring | after |
+| ---------- | ------------------- | ----- |
+| nDCG@10    | 0.370               | 0.734 |
+| Recall@120 | 0.553               | 0.957 |
+| Gates      | 7/13                | 14/14 |
 
 **None of that was a search regression.** The system was unchanged; the golden set was
 pointing at products that no longer existed. `pnpm eval -- --assert-corpus` is what
@@ -403,7 +409,7 @@ Consequences to internalise:
   `results/baseline.json` across a crawl that rotated stock. Re-author, re-baseline,
   and say so in the commit.
 - **Re-authoring is normal maintenance, not an emergency.** `evals/src/seed.ts`
-  references products by *name* and fails loudly on anything unresolvable, so the work
+  references products by _name_ and fails loudly on anything unresolvable, so the work
   is: run the seeder, read the list of dead names, pick replacements from the current
   catalog. It took one pass here.
 - **Cases can change category under you.** `wool overcoat` was a true zero-result case
@@ -476,7 +482,7 @@ Only `llm/client.ts` and the modules it backs should appear.
 Body-proportion advice ("high rise elongates the leg line") is in
 `preferences/stylingRules.ts`, **not** in the vision extraction prompt.
 
-Vision extraction is cached per *product*; preferences are per *user*. Putting "this
+Vision extraction is cached per _product_; preferences are per _user_. Putting "this
 shopper has short legs" in the extraction prompt makes the cache key `(product, user)`
 — 298 calls per signup, and the content-hash cache that makes a daily refresh
 affordable stops working entirely.
@@ -533,7 +539,7 @@ Don't present them as authoritative.
    understated.
 8. **Consider moving content-addressing into the scrapers.** Today `ingest/images.ts`
    hashes the downloaded files and hard-links them into `output/images/<hash>`, which
-   gives portability and de-duplication but happens *after* the download. Hashing at
+   gives portability and de-duplication but happens _after_ the download. Hashing at
    download time would also skip re-fetching bytes that are already stored — the
    remaining half of the 124 GB/year problem.
 

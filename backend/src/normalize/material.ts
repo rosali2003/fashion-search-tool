@@ -78,21 +78,30 @@ const FIBER_ALIASES: Record<string, string> = {
   wool: 'wool',
   merino: 'wool',
   'merino wool': 'wool',
-  'lambswool': 'wool',
+  lambswool: 'wool',
   cashmere: 'cashmere',
   silk: 'silk',
   acrylic: 'acrylic',
   acetate: 'acetate',
-  'triacetate': 'acetate',
+  triacetate: 'acetate',
   leather: 'leather',
-  'polyurethane': 'other',
-  'pu': 'other',
+  polyurethane: 'other',
+  pu: 'other',
 }
 
 /** Non-textile materials, mostly Rihoas jewellery. Recorded, but not fibres. */
 const NON_TEXTILE = new Set([
-  'brass', 'titanium steel', 'stainless steel', 'steel', 'alloy',
-  'zinc alloy', 'resin', 'glass', 'copper', 'silver', 'gold',
+  'brass',
+  'titanium steel',
+  'stainless steel',
+  'steel',
+  'alloy',
+  'zinc alloy',
+  'resin',
+  'glass',
+  'copper',
+  'silver',
+  'gold',
 ])
 
 const FABRIC_SET = new Set<string>(FABRIC)
@@ -101,20 +110,32 @@ const NATURAL_SET = new Set<string>(NATURAL_FIBERS)
 /** Multi-word fabrics must be tested before single-word ones. */
 const FABRIC_ALIASES: Record<string, string> = {
   'worsted woven': 'worsted',
-  'worsted': 'worsted',
-  'knitted': 'knit',
-  'knit': 'knit',
+  worsted: 'worsted',
+  knitted: 'knit',
+  knit: 'knit',
   'rib knit': 'rib',
-  'ribbed': 'rib',
+  ribbed: 'rib',
   'sweat fleece': 'sweatfleece',
-  'sweatfleece': 'sweatfleece',
-  'georgette': 'chiffon',
-  'sateen': 'satin',
+  sweatfleece: 'sweatfleece',
+  georgette: 'chiffon',
+  sateen: 'satin',
 }
 
 const COMPONENT_LABELS = [
-  'shell', 'body', 'main', 'outer', 'lining', 'liner', 'rib', 'binder-processed part',
-  'cup ( inner lining )', 'cup (inner lining)', 'cup', 'trim', 'contrast', 'insert',
+  'shell',
+  'body',
+  'main',
+  'outer',
+  'lining',
+  'liner',
+  'rib',
+  'binder-processed part',
+  'cup ( inner lining )',
+  'cup (inner lining)',
+  'cup',
+  'trim',
+  'contrast',
+  'insert',
 ]
 
 /** Trailing noise that carries no fibre information. */
@@ -162,8 +183,14 @@ function looksLikeProse(s: string): boolean {
   return /\b(this|it|the|a|an|is|are|has|with|features|made)\b/i.test(s)
 }
 
-function canonicalFiber(raw: string): { fiber: string; recycled: boolean; organic: boolean } | null {
-  let s = raw.toLowerCase().replace(/[™®]/g, '').replace(/\s+/g, ' ').trim()
+function canonicalFiber(
+  raw: string,
+): { fiber: string; recycled: boolean; organic: boolean } | null {
+  let s = raw
+    .toLowerCase()
+    .replace(/[™®]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
   s = s.replace(/^(?:and|&)\s+/, '')
   const recycled = /\brecycled\b/.test(s)
   const organic = /\borganic\b/.test(s)
@@ -224,7 +251,10 @@ function splitComponents(s: string): { component: string; text: string }[] {
   //   - Two Uniqlo bra products put a prose preamble before the first marker,
   //     so the first non-empty segment is a sentence with no fibres in it.
   // Prefer the first segment that actually carries a percentage.
-  const segments = s.split('|').map((p) => p.trim()).filter((p) => p.length > 0)
+  const segments = s
+    .split('|')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0)
   const firstVariant = segments.find((p) => /\d+(?:\.\d+)?\s*%/.test(p)) ?? segments[0] ?? s
   const labelAlt = COMPONENT_LABELS.map((l) => l.replace(/[()]/g, '\\$&')).join('|')
   const re = new RegExp(`(${labelAlt})\\s*:`, 'gi')
@@ -311,9 +341,15 @@ function parseComponent(text: string, component: string): FiberEntry[] {
 
 export function parseMaterial(raw: string | null | undefined): ParsedMaterial {
   const empty: ParsedMaterial = {
-    fibers: [], fiberNames: [], fabric: [], colors: [],
-    naturalRatio: null, primaryFiber: null, incomplete: false,
-    clean: null, prose: null,
+    fibers: [],
+    fiberNames: [],
+    fabric: [],
+    colors: [],
+    naturalRatio: null,
+    primaryFiber: null,
+    incomplete: false,
+    clean: null,
+    prose: null,
   }
   if (!raw || !raw.trim()) return empty
 
@@ -379,9 +415,7 @@ export function parseMaterial(raw: string | null | undefined): ParsedMaterial {
 
   let naturalRatio: number | null = null
   if (main.length > 0 && mainTotal > 0 && !incomplete) {
-    const nat = main
-      .filter((f) => NATURAL_SET.has(f.fiber))
-      .reduce((s, f) => s + (f.pct ?? 0), 0)
+    const nat = main.filter((f) => NATURAL_SET.has(f.fiber)).reduce((s, f) => s + (f.pct ?? 0), 0)
     naturalRatio = Math.round((nat / mainTotal) * 1000) / 1000
   } else if (nonTextile && main.length === 0) {
     naturalRatio = null

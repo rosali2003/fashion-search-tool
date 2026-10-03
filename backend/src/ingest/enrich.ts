@@ -17,11 +17,24 @@
  */
 import { sql } from 'kysely'
 import { db } from '../db/index.js'
-import { llmAvailable, addUsage, costUsd, emptyUsage, describeLlm, missingKeyHint, type Usage } from '../llm/client.js'
+import {
+  llmAvailable,
+  addUsage,
+  costUsd,
+  emptyUsage,
+  describeLlm,
+  missingKeyHint,
+  type Usage,
+} from '../llm/client.js'
 import { modelForStage } from '../llm/models.js'
 import { EXTRACTION_VERSION, extractBatch, type ExtractionInput } from '../llm/extract.js'
 import { VISION_VERSION, extractVision } from '../llm/vision.js'
-import { resolveAttributes, renderSearchFields, type TextAttributes, type VisionAttributes } from '../normalize/render.js'
+import {
+  resolveAttributes,
+  renderSearchFields,
+  type TextAttributes,
+  type VisionAttributes,
+} from '../normalize/render.js'
 
 const TEXT_BATCH = 8
 
@@ -97,29 +110,55 @@ async function rewriteSearchFields(id: number): Promise<void> {
   if (!p) return
 
   const text: TextAttributes = {
-    category: p.category, subcategory: p.subcategory, silhouette: p.silhouette,
-    neckline: p.neckline, sleeve_length: p.sleeve_length, length: p.length,
-    rise: p.rise, fit: p.fit, pattern: p.pattern,
-    colors: p.colors, details: p.details, occasion: p.occasion, season: p.season,
+    category: p.category,
+    subcategory: p.subcategory,
+    silhouette: p.silhouette,
+    neckline: p.neckline,
+    sleeve_length: p.sleeve_length,
+    length: p.length,
+    rise: p.rise,
+    fit: p.fit,
+    pattern: p.pattern,
+    colors: p.colors,
+    details: p.details,
+    occasion: p.occasion,
+    season: p.season,
   }
   const vision: VisionAttributes = {
-    v_category: p.v_category, v_silhouette: p.v_silhouette, v_neckline: p.v_neckline,
-    v_sleeve_length: p.v_sleeve_length, v_length: p.v_length, v_pattern: p.v_pattern,
-    v_colors: p.v_colors, v_details: p.v_details, v_rise: p.v_rise,
-    v_waist_position: p.v_waist_position, v_hem_break: p.v_hem_break,
-    v_shoulder_treatment: p.v_shoulder_treatment, v_neckline_width: p.v_neckline_width,
-    v_volume: p.v_volume, v_vertical_line: p.v_vertical_line,
-    v_waist_definition: p.v_waist_definition, v_drape: p.v_drape,
-    v_structure: p.v_structure, v_finish_cues: p.v_finish_cues,
+    v_category: p.v_category,
+    v_silhouette: p.v_silhouette,
+    v_neckline: p.v_neckline,
+    v_sleeve_length: p.v_sleeve_length,
+    v_length: p.v_length,
+    v_pattern: p.v_pattern,
+    v_colors: p.v_colors,
+    v_details: p.v_details,
+    v_rise: p.v_rise,
+    v_waist_position: p.v_waist_position,
+    v_hem_break: p.v_hem_break,
+    v_shoulder_treatment: p.v_shoulder_treatment,
+    v_neckline_width: p.v_neckline_width,
+    v_volume: p.v_volume,
+    v_vertical_line: p.v_vertical_line,
+    v_waist_definition: p.v_waist_definition,
+    v_drape: p.v_drape,
+    v_structure: p.v_structure,
+    v_finish_cues: p.v_finish_cues,
   }
 
   const resolved = resolveAttributes(text, p.vision_version > 0 ? vision : null)
   const search = renderSearchFields({
-    name: p.name, name_variant: p.name_variant, brand: p.brand,
-    description_clean: p.description_clean, material_clean: p.material_clean,
-    fiber_names: p.fiber_names, fabric: p.fabric,
-    resolved, vision: p.vision_version > 0 ? vision : null,
-    size_range: p.size_range, fit_notes: p.fit_notes,
+    name: p.name,
+    name_variant: p.name_variant,
+    brand: p.brand,
+    description_clean: p.description_clean,
+    material_clean: p.material_clean,
+    fiber_names: p.fiber_names,
+    fabric: p.fabric,
+    resolved,
+    vision: p.vision_version > 0 ? vision : null,
+    size_range: p.size_range,
+    fit_notes: p.fit_notes,
   })
 
   // Write ONLY the rendered search fields and the conflict log.
@@ -149,9 +188,24 @@ async function runTextPass(args: Args): Promise<{ usage: Usage; done: number; dr
   let q = db
     .selectFrom('products')
     .select([
-      'id', 'brand', 'name', 'description_clean', 'material_clean',
-      'category', 'subcategory', 'silhouette', 'neckline', 'sleeve_length',
-      'length', 'rise', 'fit', 'pattern', 'details', 'occasion', 'season', 'colors',
+      'id',
+      'brand',
+      'name',
+      'description_clean',
+      'material_clean',
+      'category',
+      'subcategory',
+      'silhouette',
+      'neckline',
+      'sleeve_length',
+      'length',
+      'rise',
+      'fit',
+      'pattern',
+      'details',
+      'occasion',
+      'season',
+      'colors',
     ])
     .where('is_active', '=', true)
 
@@ -196,9 +250,15 @@ async function runTextPass(args: Args): Promise<{ usage: Usage; done: number; dr
       description: r.description_clean,
       materialClean: r.material_clean,
       known: {
-        category: r.category, subcategory: r.subcategory, silhouette: r.silhouette,
-        neckline: r.neckline, sleeve_length: r.sleeve_length, length: r.length,
-        rise: r.rise, fit: r.fit, pattern: r.pattern,
+        category: r.category,
+        subcategory: r.subcategory,
+        silhouette: r.silhouette,
+        neckline: r.neckline,
+        sleeve_length: r.sleeve_length,
+        length: r.length,
+        rise: r.rise,
+        fit: r.fit,
+        pattern: r.pattern,
       },
     }))
 
@@ -252,10 +312,20 @@ async function runTextPass(args: Args): Promise<{ usage: Usage; done: number; dr
   return { usage, done, dropped }
 }
 
-async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; skipped: number; dropped: number }> {
+async function runVisionPass(
+  args: Args,
+): Promise<{ usage: Usage; done: number; skipped: number; dropped: number }> {
   let q = db
     .selectFrom('products')
-    .select(['id', 'brand', 'name', 'material_clean', 'image_hashes', 'image_set_hash', 'vision_image_set_hash'])
+    .select([
+      'id',
+      'brand',
+      'name',
+      'material_clean',
+      'image_hashes',
+      'image_set_hash',
+      'vision_image_set_hash',
+    ])
     .where('is_active', '=', true)
     .where(sql<boolean>`cardinality(image_hashes) > 0`)
 
@@ -281,7 +351,9 @@ async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; 
   if (args.limit) q = q.limit(args.limit)
 
   const rows = await q.execute()
-  console.log(`  vision: ${rows.length} products need extraction (1 call each, all images attached)`)
+  console.log(
+    `  vision: ${rows.length} products need extraction (1 call each, all images attached)`,
+  )
   if (args.dryRun || rows.length === 0) {
     return { usage: emptyUsage(), done: rows.length, skipped: 0, dropped: 0 }
   }
@@ -330,7 +402,9 @@ async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; 
           await rewriteSearchFields(r.id)
           done++
         } catch (err) {
-          console.warn(`\n  vision failed for ${r.name}: ${err instanceof Error ? err.message : err}`)
+          console.warn(
+            `\n  vision failed for ${r.name}: ${err instanceof Error ? err.message : err}`,
+          )
         }
       }),
     )

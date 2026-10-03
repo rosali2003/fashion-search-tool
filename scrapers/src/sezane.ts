@@ -92,7 +92,7 @@ async function attach(): Promise<Browser> {
       `\nNo Chrome listening on ${CDP_ENDPOINT}.\n\n` +
         'Quit Chrome, then relaunch it with the debugging port open:\n\n' +
         '  /Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --remote-debugging-port=9222\n\n' +
-        'then run this scraper again.\n'
+        'then run this scraper again.\n',
     )
     process.exit(1)
   }
@@ -101,11 +101,13 @@ async function attach(): Promise<Browser> {
   // fails with "Browser context management is not supported" — which says
   // nothing about the actual cause. Check first and say the useful thing.
   try {
-    const targets = (await (await fetch(`${CDP_ENDPOINT}/json/list`, { signal: AbortSignal.timeout(4000) })).json()) as unknown[]
+    const targets = (await (
+      await fetch(`${CDP_ENDPOINT}/json/list`, { signal: AbortSignal.timeout(4000) })
+    ).json()) as unknown[]
     if (!Array.isArray(targets) || targets.length === 0) {
       console.error(
         `\nChrome is listening on ${CDP_ENDPOINT} but has no open tab.\n` +
-          'Open any tab in that window, then run this scraper again.\n'
+          'Open any tab in that window, then run this scraper again.\n',
       )
       process.exit(1)
     }
@@ -165,7 +167,9 @@ async function waitForLoad(page: Page, targetUrl: string, timeoutMs = 25000): Pr
     const url = page.url()
     if (!url.startsWith(targetUrl.split('?')[0])) continue
     const ready = await page
-      .evaluate(() => document.readyState === 'complete' && document.body.innerText.trim().length > 200)
+      .evaluate(
+        () => document.readyState === 'complete' && document.body.innerText.trim().length > 200,
+      )
       .catch(() => false)
     if (ready) return true
   }
@@ -216,11 +220,11 @@ async function extract(page: Page): Promise<Extracted> {
     // subtrees leaves the real picker
     // (ul.sticky-switch-size-dropdown > li.c-switch__item).
     sizes: Array.from(
-      document.querySelectorAll('[class*="size" i] button, [class*="size" i] li, [data-size]')
+      document.querySelectorAll('[class*="size" i] button, [class*="size" i] li, [data-size]'),
     )
       .filter(
         (e) =>
-          !e.closest('[class*="quickshop" i], [class*="card-product" i], [class*="recommend" i]')
+          !e.closest('[class*="quickshop" i], [class*="card-product" i], [class*="recommend" i]'),
       )
       .map((e) => e.getAttribute('data-size') ?? e.textContent?.trim() ?? '')
       .filter(Boolean),
@@ -237,8 +241,8 @@ async function extract(page: Page): Promise<Extracted> {
             const w = Number(s.match(/[,/]w_(\d+)/)?.[1] ?? 0)
             const h = Number(s.match(/[,/]h_(\d+)/)?.[1] ?? 0)
             return w > 0 && h > w // portrait only
-          })
-      )
+          }),
+      ),
     ),
     bodyText: document.body.innerText,
     // innerText omits collapsed content, and Sézane keeps the fibre composition
@@ -371,7 +375,7 @@ async function run() {
       if (product) {
         products.push(product)
         console.log(
-          `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, material: ${product.material ?? 'n/a'}`
+          `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, material: ${product.material ?? 'n/a'}`,
         )
       }
       await randomDelay(2500, 5000)
@@ -382,7 +386,7 @@ async function run() {
         '\nDataDome is blocking this session.\n' +
           'Load https://www.sezane.com/us-en manually in that Chrome window, clear the\n' +
           'challenge, and run again. If it keeps happening, DataDome has likely started\n' +
-          'detecting the CDP attachment and this approach no longer works.\n'
+          'detecting the CDP attachment and this approach no longer works.\n',
       )
     } else {
       throw e

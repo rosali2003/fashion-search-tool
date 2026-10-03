@@ -42,12 +42,12 @@ export interface UserPreferences {
  * able to outvote the four body questions combined.
  */
 export const AFFINITY_WEIGHTS = {
-  brand: 0.30,
-  fiber: 0.20,
+  brand: 0.3,
+  fiber: 0.2,
   material: 0.15,
-  styling: 0.10,
-  aesthetic: 0.10,
-  silhouette: 0.10,
+  styling: 0.1,
+  aesthetic: 0.1,
+  silhouette: 0.1,
   price: 0.05,
 } as const
 
@@ -113,8 +113,7 @@ export const PREFERENCE_WEIGHT = 0.35
 export const MIN_RANK_SCALE = 10
 
 /** Ranks over which relevance decays, given the actual window. */
-export const rankScaleFor = (windowSize: number): number =>
-  Math.max(MIN_RANK_SCALE, windowSize - 1)
+export const rankScaleFor = (windowSize: number): number => Math.max(MIN_RANK_SCALE, windowSize - 1)
 
 const NEUTRAL = 0.5
 

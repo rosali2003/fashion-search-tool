@@ -26,8 +26,16 @@ export interface RerankedItem {
 /** Compact candidate representation. ~90 tokens each, so 60 fit comfortably. */
 function compact(c: Candidate, i: number): string {
   const attrs = [
-    c.subcategory ?? c.category, c.silhouette, c.neckline, c.sleeve_length,
-    c.length, c.rise, c.fit, c.pattern, ...c.colors.slice(0, 2), ...c.details.slice(0, 4),
+    c.subcategory ?? c.category,
+    c.silhouette,
+    c.neckline,
+    c.sleeve_length,
+    c.length,
+    c.rise,
+    c.fit,
+    c.pattern,
+    ...c.colors.slice(0, 2),
+    ...c.details.slice(0, 4),
   ].filter(Boolean)
 
   const geometry = [

@@ -56,12 +56,7 @@ export function ResultCard({
 
   return (
     <article className="card">
-      <a
-        className="card__link"
-        href={result.product_url}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a className="card__link" href={result.product_url} target="_blank" rel="noopener noreferrer">
         <div className={result.image_url ? 'card__shot' : 'card__shot card__shot--empty'}>
           {result.image_url ? (
             <img src={result.image_url} alt={result.name} loading="lazy" />

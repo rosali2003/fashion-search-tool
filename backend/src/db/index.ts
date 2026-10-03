@@ -81,9 +81,7 @@ const pool = new pg.Pool({
  * really is down that attempt fails at the request, where the error belongs.
  */
 pool.on('error', (err) => {
-  console.error(
-    JSON.stringify({ level: 'error', stage: 'pg_pool', message: err.message }),
-  )
+  console.error(JSON.stringify({ level: 'error', stage: 'pg_pool', message: err.message }))
 })
 
 export const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) })

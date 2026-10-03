@@ -24,14 +24,26 @@
 export const SYNONYMS: Record<string, readonly string[]> = {
   // -- Neckline. The highest-value group: necklines have the most divergent
   //    vernacular between how shoppers talk and how brands write.
-  'mock-neck': ['mock neck', 'high neck', 'high collar', 'funnel neck', 'stand collar', 'band collar'],
+  'mock-neck': [
+    'mock neck',
+    'high neck',
+    'high collar',
+    'funnel neck',
+    'stand collar',
+    'band collar',
+  ],
   // "high neck" and "high collar" belong here as well as under mock-neck: a
   // turtleneck is a form of high neckline, and a shopper typing "high collar"
   // means either. Omitting them cost the canary query its target — the phrase
   // matched the HEATTECH mock-neck tees and the turtle shirt scored nothing on it.
   turtleneck: [
-    'turtleneck', 'turtle neck', 'turtle', 'roll neck', 'polo neck',
-    'high neck', 'high collar',
+    'turtleneck',
+    'turtle neck',
+    'turtle',
+    'roll neck',
+    'polo neck',
+    'high neck',
+    'high collar',
   ],
   'mandarin-collar': ['mandarin collar', 'chinese collar', 'band collar', 'stand collar'],
   'v-neck': ['v neck', 'v-neck', 'vee neck'],

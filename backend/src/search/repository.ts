@@ -138,9 +138,7 @@ export async function bm25Search(params: Bm25Params): Promise<Candidate[]> {
   const lo = params.priceMinCents
   const hi = params.priceMaxCents
   if (typeof lo === 'number' || typeof hi === 'number') {
-    must.push(
-      sql`paradedb.range('price_cents', int4range(${lo ?? null}, ${hi ?? null}, '[]'))`,
-    )
+    must.push(sql`paradedb.range('price_cents', int4range(${lo ?? null}, ${hi ?? null}, '[]'))`)
   }
 
   const should = [...clauseGroup(q, 1)]
@@ -179,8 +177,18 @@ export async function bm25Search(params: Bm25Params): Promise<Candidate[]> {
 
 /** Count active products matching only the filters, ignoring the query text. */
 export async function countMatchingFilters(brands: string[]): Promise<number> {
-  const q = db.selectFrom('products').select(({ fn }) => fn.countAll<number>().as('n')).where('is_active', '=', true)
-  const withBrands = brands.length > 0 ? q.where('brand', 'in', brands.map((b) => b.toLowerCase())) : q
+  const q = db
+    .selectFrom('products')
+    .select(({ fn }) => fn.countAll<number>().as('n'))
+    .where('is_active', '=', true)
+  const withBrands =
+    brands.length > 0
+      ? q.where(
+          'brand',
+          'in',
+          brands.map((b) => b.toLowerCase()),
+        )
+      : q
   const row = await withBrands.executeTakeFirst()
   return Number(row?.n ?? 0)
 }

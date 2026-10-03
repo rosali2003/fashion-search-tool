@@ -88,7 +88,12 @@ interface ShopifyResponse {
 /** Read a `prefix: value` tag, e.g. `category: dresses` -> `dresses`. */
 function tagValue(tags: string[], prefix: string): string | null {
   const hit = tags.find((t) => t.toLowerCase().startsWith(`${prefix}:`))
-  return hit ? hit.slice(hit.indexOf(':') + 1).trim().toLowerCase() : null
+  return hit
+    ? hit
+        .slice(hit.indexOf(':') + 1)
+        .trim()
+        .toLowerCase()
+    : null
 }
 
 function isWomens(tags: string[]): boolean {

@@ -37,7 +37,9 @@ app.use('*', async (c, next) => {
  * unanticipated, so the client always receives JSON rather than an HTML error page.
  */
 app.onError((err, c) => {
-  console.error(JSON.stringify({ level: 'error', path: c.req.path, message: err.message, stack: err.stack }))
+  console.error(
+    JSON.stringify({ level: 'error', path: c.req.path, message: err.message, stack: err.stack }),
+  )
   return c.json({ error: 'Internal error' }, 500)
 })
 

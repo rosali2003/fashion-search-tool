@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { createUser } from '../api/client.js'
 import type { OnboardingInput, OnboardingOptions } from '../api/types.js'
-import {
-  silhouetteArt, aestheticArt, silhouetteGloss, aestheticGloss,
-} from './StyleTiles.js'
+import { silhouetteArt, aestheticArt, silhouetteGloss, aestheticGloss } from './StyleTiles.js'
 
 /**
  * Onboarding.
@@ -89,7 +87,13 @@ export function Questionnaire({
     <div className="gate">
       <div className="gate__head">
         <span className="wordmark">Ink</span>
-        <span className="progress" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={STEPS.length}>
+        <span
+          className="progress"
+          role="progressbar"
+          aria-valuenow={step + 1}
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length}
+        >
           {STEPS.map((s, i) => (
             <span key={s} className={`progress__tick${i <= step ? ' progress__tick--done' : ''}`} />
           ))}
@@ -106,8 +110,8 @@ export function Questionnaire({
             <>
               <h2 className="step__q">Which cut do you reach for?</h2>
               <p className="step__hint">
-                Pick as many as you like. This starts your silhouette preference, which every
-                search then ranks against — and which shifts as you compare items later.
+                Pick as many as you like. This starts your silhouette preference, which every search
+                then ranks against — and which shifts as you compare items later.
               </p>
               <div className="tiles">
                 {options.silhouettePrefs.map((v) => (
@@ -212,8 +216,8 @@ export function Questionnaire({
             <>
               <h2 className="step__q">Which of these do you actually shop?</h2>
               <p className="step__hint">
-                Selected brands start with a head start in your rankings. You can filter by brand
-                on any search too — this just sets the default lean.
+                Selected brands start with a head start in your rankings. You can filter by brand on
+                any search too — this just sets the default lean.
               </p>
               <div className="choices">
                 {options.brands.map((b) => (
@@ -313,7 +317,11 @@ export function Questionnaire({
 
           <div className="step__foot">
             {step > 0 && (
-              <button className="btn btn--quiet" onClick={() => setStep((s) => s - 1)} disabled={saving}>
+              <button
+                className="btn btn--quiet"
+                onClick={() => setStep((s) => s - 1)}
+                disabled={saving}
+              >
                 Back
               </button>
             )}

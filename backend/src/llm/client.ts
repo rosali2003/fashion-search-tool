@@ -124,32 +124,30 @@ async function callAnthropic<T>(o: CallToolOptions): Promise<{ result: T; usage:
   const model = o.model ?? MODEL
   const spec = specFor(model)
   const content: Anthropic.ContentBlockParam[] = [
-    ...(o.images ?? []).map(
-      (img): Anthropic.ImageBlockParam => ({
-        type: 'image',
-        source: { type: 'base64', media_type: img.mediaType, data: img.base64 },
-      }),
-    ),
+    ...(o.images ?? []).map((img): Anthropic.ImageBlockParam => ({
+      type: 'image',
+      source: { type: 'base64', media_type: img.mediaType, data: img.base64 },
+    })),
     { type: 'text', text: o.text },
   ]
 
   const res = await anthropic().messages.create(
     {
-    model,
-    max_tokens: o.maxTokens,
-    ...(spec.supportsTemperature ? { temperature: 0 } : {}),
-    system: o.system,
-    tools: [
-      {
-        name: o.toolName,
-        description: o.toolDescription,
-        input_schema: o.schema as Anthropic.Tool['input_schema'],
-      },
-    ],
-    // Forcing the tool is what makes this reliable: without it the model may
-    // answer in prose and the sanitizer sees nothing.
-    tool_choice: { type: 'tool', name: o.toolName },
-    messages: [{ role: 'user', content }],
+      model,
+      max_tokens: o.maxTokens,
+      ...(spec.supportsTemperature ? { temperature: 0 } : {}),
+      system: o.system,
+      tools: [
+        {
+          name: o.toolName,
+          description: o.toolDescription,
+          input_schema: o.schema as Anthropic.Tool['input_schema'],
+        },
+      ],
+      // Forcing the tool is what makes this reliable: without it the model may
+      // answer in prose and the sanitizer sees nothing.
+      tool_choice: { type: 'tool', name: o.toolName },
+      messages: [{ role: 'user', content }],
     },
     o.retries === undefined ? undefined : { maxRetries: o.retries },
   )
@@ -167,12 +165,10 @@ async function callOpenAI<T>(o: CallToolOptions): Promise<{ result: T; usage: Us
   const model = o.model ?? MODEL
   const spec = specFor(model)
   const parts: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [
-    ...(o.images ?? []).map(
-      (img): OpenAI.Chat.Completions.ChatCompletionContentPart => ({
-        type: 'image_url',
-        image_url: { url: `data:${img.mediaType};base64,${img.base64}` },
-      }),
-    ),
+    ...(o.images ?? []).map((img): OpenAI.Chat.Completions.ChatCompletionContentPart => ({
+      type: 'image_url',
+      image_url: { url: `data:${img.mediaType};base64,${img.base64}` },
+    })),
     { type: 'text', text: o.text },
   ]
 
@@ -180,31 +176,31 @@ async function callOpenAI<T>(o: CallToolOptions): Promise<{ result: T; usage: Us
 
   const res = await openai().chat.completions.create(
     {
-    model,
-    // Newer OpenAI models use max_completion_tokens; max_tokens is rejected.
-    max_completion_tokens: o.maxTokens,
-    ...(spec.supportsTemperature ? { temperature: 0 } : {}),
-    // Reasoning tokens are drawn from the same budget as the answer and billed
-    // as output. Left at the default, a trivial enum extraction spent 640 of 658
-    // output tokens thinking. See ModelSpec.reasoningEffort.
-    ...(effort ? { reasoning_effort: effort } : {}),
-    // Structured Outputs rather than function calling. `strict: true` enforces
-    // the schema by constrained decoding, which is the whole reason this
-    // provider is worth supporting: enum values outside the controlled
-    // vocabulary become impossible instead of merely unlikely.
-    response_format: {
-      type: 'json_schema',
-      json_schema: {
-        name: o.toolName,
-        description: o.toolDescription,
-        strict: true,
-        schema: toStrictSchema(o.schema) as Record<string, unknown>,
+      model,
+      // Newer OpenAI models use max_completion_tokens; max_tokens is rejected.
+      max_completion_tokens: o.maxTokens,
+      ...(spec.supportsTemperature ? { temperature: 0 } : {}),
+      // Reasoning tokens are drawn from the same budget as the answer and billed
+      // as output. Left at the default, a trivial enum extraction spent 640 of 658
+      // output tokens thinking. See ModelSpec.reasoningEffort.
+      ...(effort ? { reasoning_effort: effort } : {}),
+      // Structured Outputs rather than function calling. `strict: true` enforces
+      // the schema by constrained decoding, which is the whole reason this
+      // provider is worth supporting: enum values outside the controlled
+      // vocabulary become impossible instead of merely unlikely.
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: o.toolName,
+          description: o.toolDescription,
+          strict: true,
+          schema: toStrictSchema(o.schema) as Record<string, unknown>,
+        },
       },
-    },
-    messages: [
-      { role: 'system', content: o.system },
-      { role: 'user', content: parts },
-    ],
+      messages: [
+        { role: 'system', content: o.system },
+        { role: 'user', content: parts },
+      ],
     },
     o.retries === undefined ? undefined : { maxRetries: o.retries },
   )
