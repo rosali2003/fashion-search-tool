@@ -107,11 +107,13 @@ export function seedPreferenceDict(
   prior = QUESTIONNAIRE_PRIOR,
 ): Record<string, number> {
   const out: Record<string, number> = {}
+
   for (const answer of answers) {
     for (const [catalogValue, confidence] of Object.entries(map[answer] ?? {})) {
       out[catalogValue] = Math.max(out[catalogValue] ?? 0, prior * confidence)
     }
   }
+
   return out
 }
 

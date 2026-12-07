@@ -18,12 +18,17 @@ export async function takeLimit(key: string, limit: number, seconds: number): Pr
     )
     .returning('hits')
     .executeTakeFirstOrThrow()
+
   return result.hits <= limit
 }
 
 function clientAddress(context: Context): string {
   const header = process.env.AUTH_TRUSTED_IP_HEADER
-  if (header) return context.req.header(header)?.split(',')[0]?.trim() ?? 'unknown'
+
+  if (header) {
+    return context.req.header(header)?.split(',')[0]?.trim() ?? 'unknown'
+  }
+
   try {
     return getConnInfo(context).remote.address ?? 'unknown'
   } catch {
@@ -37,11 +42,20 @@ export async function allowEmail(
   action: 'send' | 'check',
 ): Promise<boolean> {
   const send = action === 'send'
-  if (!(await takeLimit(`${action}:global`, send ? 200 : 1000, 3600))) return false
+
+  if (!(await takeLimit(`${action}:global`, send ? 200 : 1000, 3600))) {
+    return false
+  }
+
   if (
     !(await takeLimit(`${action}:ip:${clientAddress(context)}`, send ? 20 : 60, send ? 3600 : 600))
-  )
+  ) {
     return false
-  if (!(await takeLimit(`${action}:email:${email}`, send ? 5 : 20, send ? 3600 : 600))) return false
+  }
+
+  if (!(await takeLimit(`${action}:email:${email}`, send ? 5 : 20, send ? 3600 : 600))) {
+    return false
+  }
+
   return !send || (await takeLimit(`cooldown:${email}`, 1, 60))
 }

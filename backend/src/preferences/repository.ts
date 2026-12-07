@@ -18,6 +18,7 @@ export async function knownBrands(): Promise<string[]> {
     .distinct()
     .where('is_active', '=', true)
     .execute()
+
   return rows.map((r) => r.brand).sort()
 }
 
@@ -27,7 +28,10 @@ export async function loadPreferences(userId: string): Promise<UserPreferences |
     .selectAll()
     .where('user_id', '=', userId)
     .executeTakeFirst()
-  if (!row) return null
+
+  if (!row) {
+    return null
+  }
 
   return {
     body: {
@@ -119,17 +123,50 @@ export async function updatePreferences(userId: string, input: OnboardingInput):
   const brands = await knownBrands()
   const patch: Record<string, unknown> = { updated_at: new Date(), onboarded_at: new Date() }
 
-  if (input.heightCm !== undefined) patch.height_cm = input.heightCm
-  if (input.bodyType !== undefined) patch.body_type = input.bodyType
-  if (input.shoulders !== undefined) patch.shoulders = input.shoulders
-  if (input.torso !== undefined) patch.torso = input.torso
-  if (input.waist !== undefined) patch.waist = input.waist
-  if (input.fiberPreference !== undefined) patch.fiber_preference = input.fiberPreference
-  if (input.qualityTier !== undefined) patch.quality_tier = input.qualityTier
-  if (input.styleCluster !== undefined) patch.style_cluster = input.styleCluster
-  if (input.priceMinCents !== undefined) patch.price_min_cents = input.priceMinCents
-  if (input.priceMaxCents !== undefined) patch.price_max_cents = input.priceMaxCents
-  if (input.excludedBrands !== undefined) patch.excluded_brands = input.excludedBrands
+  if (input.heightCm !== undefined) {
+    patch.height_cm = input.heightCm
+  }
+
+  if (input.bodyType !== undefined) {
+    patch.body_type = input.bodyType
+  }
+
+  if (input.shoulders !== undefined) {
+    patch.shoulders = input.shoulders
+  }
+
+  if (input.torso !== undefined) {
+    patch.torso = input.torso
+  }
+
+  if (input.waist !== undefined) {
+    patch.waist = input.waist
+  }
+
+  if (input.fiberPreference !== undefined) {
+    patch.fiber_preference = input.fiberPreference
+  }
+
+  if (input.qualityTier !== undefined) {
+    patch.quality_tier = input.qualityTier
+  }
+
+  if (input.styleCluster !== undefined) {
+    patch.style_cluster = input.styleCluster
+  }
+
+  if (input.priceMinCents !== undefined) {
+    patch.price_min_cents = input.priceMinCents
+  }
+
+  if (input.priceMaxCents !== undefined) {
+    patch.price_max_cents = input.priceMaxCents
+  }
+
+  if (input.excludedBrands !== undefined) {
+    patch.excluded_brands = input.excludedBrands
+  }
+
   // Re-answering Q1/Q2 overwrites the seed AND any ELO learning on those
   // dimensions. That is the intended reading of an edit: the shopper is
   // correcting the profile, so a stale learned value should not survive the
@@ -139,11 +176,13 @@ export async function updatePreferences(userId: string, input: OnboardingInput):
       seedPreferenceDict(input.silhouettePrefs, SILHOUETTE_TO_CATALOG),
     )
   }
+
   if (input.materialPrefs !== undefined) {
     patch.material_pref = JSON.stringify(
       seedPreferenceDict(input.materialPrefs, MATERIAL_TO_CATALOG),
     )
   }
+
   // Re-selecting brands resets those priors to 0.7, per the product plan's rule
   // that re-adding a removed brand restores its onboarding score.
   if (input.selectedBrands !== undefined) {
@@ -163,6 +202,7 @@ async function sideOf(productId: number): Promise<ComparisonSide | null> {
     .select(['brand', 'primary_fiber', 'silhouette'])
     .where('id', '=', productId)
     .executeTakeFirst()
+
   return row ?? null
 }
 
@@ -179,17 +219,25 @@ export async function recordComparison(
   loserId: number,
   source: 'ab' | 'find_similar' = 'ab',
 ): Promise<{ comparisons: number } | { error: string }> {
-  if (winnerId === loserId) return { error: 'winner and loser must differ' }
+  if (winnerId === loserId) {
+    return { error: 'winner and loser must differ' }
+  }
 
   const [winner, loser] = await Promise.all([sideOf(winnerId), sideOf(loserId)])
-  if (!winner || !loser) return { error: 'unknown product' }
+
+  if (!winner || !loser) {
+    return { error: 'unknown product' }
+  }
 
   const prefs = await db
     .selectFrom('user_preferences')
     .select(['brand_scores', 'material_pref', 'silhouette_pref', 'comparisons_count'])
     .where('user_id', '=', userId)
     .executeTakeFirst()
-  if (!prefs) return { error: 'unknown user' }
+
+  if (!prefs) {
+    return { error: 'unknown user' }
+  }
 
   const dims: Dimensions = {
     brand_scores: prefs.brand_scores as Record<string, number>,
@@ -267,11 +315,17 @@ export async function replayUser(userId: string, k?: number): Promise<Dimensions
  * all, and brand is the heaviest term in the affinity blend.
  */
 export function pickPair<T extends { brand: string }>(items: T[]): [T, T] | null {
-  if (items.length < 2) return null
+  if (items.length < 2) {
+    return null
+  }
+
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
-      if (items[i].brand !== items[j].brand) return [items[i], items[j]]
+      if (items[i].brand !== items[j].brand) {
+        return [items[i], items[j]]
+      }
     }
   }
+
   return [items[0], items[1]]
 }

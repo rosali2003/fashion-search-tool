@@ -27,22 +27,32 @@ export interface ScrapedProduct {
 
 /** "5'9"" / "175cm" / "175 cm" -> centimetres. Null when unparseable. */
 export function parseHeightCm(text: string | null | undefined): number | null {
-  if (!text) return null
+  if (!text) {
+    return null
+  }
 
   const metric = text.match(/(\d{3})\s*cm/i)
+
   if (metric) {
     const cm = Number(metric[1])
+
     return cm >= 120 && cm <= 220 ? cm : null
   }
 
   // Feet and inches, with the many apostrophe characters retail copy uses.
   const imperial = text.match(/(\d)\s*['’′]\s*(\d{1,2})?\s*(?:["”″]|''|in\b)?/)
+
   if (imperial) {
     const feet = Number(imperial[1])
     const inches = imperial[2] ? Number(imperial[2]) : 0
-    if (feet < 4 || feet > 7 || inches > 11) return null
+
+    if (feet < 4 || feet > 7 || inches > 11) {
+      return null
+    }
+
     return Math.round((feet * 12 + inches) * 2.54)
   }
+
   return null
 }
 
@@ -58,26 +68,47 @@ export function normalizeSize(raw: unknown): string | null {
   // ({showFlag, chipType}) and the whole brand died on `raw.trim is not a
   // function` — a crash, mid-crawl, from one upstream field. Numbers are coerced
   // because a numeric size is a real size; everything else is simply not one.
-  if (typeof raw !== 'string' && typeof raw !== 'number') return null
+  if (typeof raw !== 'string' && typeof raw !== 'number') {
+    return null
+  }
+
   const s = String(raw).trim().toUpperCase().replace(/\s+/g, '')
-  if (!s) return null
-  if (/^(XXXS|XXS|XS|S|M|L|XL|XXL|XXXL|2XL|3XL|4XL)$/.test(s)) return s
+
+  if (!s) {
+    return null
+  }
+
+  if (/^(XXXS|XXS|XS|S|M|L|XL|XXL|XXXL|2XL|3XL|4XL)$/.test(s)) {
+    return s
+  }
+
   // Numeric sizes (waist, dress size) and ranges like "28X32".
   //
   // Three digits, not two. Reformation's US dress sizes are zero-padded — 000,
   // 002, 004, 006 — so a two-digit bound silently dropped every size the brand
   // publishes. The SKU and colour-code rejections below still hold because those
   // are never bare digits: they carry a letter or a separator.
-  if (/^\d{1,3}(X\d{1,2})?$/.test(s)) return s
-  if (/^(ONESIZE|OS|FREE|F)$/.test(s)) return 'ONE SIZE'
+  if (/^\d{1,3}(X\d{1,2})?$/.test(s)) {
+    return s
+  }
+
+  if (/^(ONESIZE|OS|FREE|F)$/.test(s)) {
+    return 'ONE SIZE'
+  }
+
   return null
 }
 
 export function normalizeSizes(raw: readonly unknown[]): string[] {
   const out: string[] = []
+
   for (const r of raw) {
     const n = normalizeSize(r)
-    if (n && !out.includes(n)) out.push(n)
+
+    if (n && !out.includes(n)) {
+      out.push(n)
+    }
   }
+
   return out
 }

@@ -88,6 +88,7 @@ interface ShopifyResponse {
 /** Read a `prefix: value` tag, e.g. `category: dresses` -> `dresses`. */
 function tagValue(tags: string[], prefix: string): string | null {
   const hit = tags.find((t) => t.toLowerCase().startsWith(`${prefix}:`))
+
   return hit
     ? hit
         .slice(hit.indexOf(':') + 1)
@@ -98,7 +99,11 @@ function tagValue(tags: string[], prefix: string): string | null {
 
 function isWomens(tags: string[]): boolean {
   const lower = tags.map((t) => t.toLowerCase())
-  if (lower.includes('female')) return true
+
+  if (lower.includes('female')) {
+    return true
+  }
+
   // Unisex products are genuinely womenswear too, but only when not also tagged
   // male-only — Everlane tags a handful of items both ways.
   return lower.includes('unisex') && !lower.includes('male')
@@ -106,7 +111,11 @@ function isWomens(tags: string[]): boolean {
 
 function isGarment(tags: string[], title: string): boolean {
   const category = tagValue(tags, 'category')
-  if (category) return !EXCLUDED_CATEGORIES.has(category)
+
+  if (category) {
+    return !EXCLUDED_CATEGORIES.has(category)
+  }
+
   return !NON_GARMENT_NAME_RE.test(title)
 }
 
@@ -114,16 +123,22 @@ function isGarment(tags: string[], title: string): boolean {
 
 async function fetchPage(page: number): Promise<ShopifyProduct[] | null> {
   const url = `${BASE_URL}/collections/all/products.json?limit=${PAGE_SIZE}&page=${page}`
+
   try {
     const res = await fetch(url, { headers: COMMON_HEADERS })
+
     if (!res.ok) {
       console.warn(`  listing page ${page} returned HTTP ${res.status}`)
+
       return null
     }
+
     const data = (await res.json()) as ShopifyResponse
+
     return data.products ?? []
   } catch (e) {
     console.warn(`  listing page ${page} failed: ${e}`)
+
     return null
   }
 }
@@ -138,15 +153,30 @@ async function scrapeEverlane(maxProducts: number): Promise<ScrapedProduct[]> {
 
   while (products.length < maxProducts) {
     const batch = await fetchPage(page)
-    if (batch === null) break
-    if (batch.length === 0) break // past the end of the catalog
+
+    if (batch === null) {
+      break
+    }
+
+    if (batch.length === 0) {
+      break
+    } // past the end of the catalog
 
     for (const item of batch) {
-      if (products.length >= maxProducts) break
+      if (products.length >= maxProducts) {
+        break
+      }
+
       scanned++
 
-      if (!isWomens(item.tags) || !isGarment(item.tags, item.title)) continue
-      if (seenHandles.has(item.handle)) continue
+      if (!isWomens(item.tags) || !isGarment(item.tags, item.title)) {
+        continue
+      }
+
+      if (seenHandles.has(item.handle)) {
+        continue
+      }
+
       seenHandles.add(item.handle)
 
       const productUrl = `${BASE_URL}/products/${item.handle}`
@@ -195,11 +225,15 @@ async function scrapeEverlane(maxProducts: number): Promise<ScrapedProduct[]> {
       await sleep(120)
     }
 
-    if (batch.length < PAGE_SIZE) break // last page
+    if (batch.length < PAGE_SIZE) {
+      break
+    } // last page
+
     page++
   }
 
   console.log(`\nScanned ${scanned} catalog entries to find ${products.length} women's garments.`)
+
   return products
 }
 

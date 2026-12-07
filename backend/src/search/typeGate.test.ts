@@ -55,6 +55,7 @@ const JEANS_QUERY = 'high rise wide leg jeans'
 test('applyTypeGate: does nothing when the expansion named no type', () => {
   const cands = [candidate(1, 'swimwear', 'bikini-bottom'), candidate(2, 'bottom', 'jeans')]
   const r = applyTypeGate(cands, {}, JEANS_QUERY)
+
   assert.equal(r.applied, false)
   assert.deepEqual(r.kept, cands)
 })
@@ -63,6 +64,7 @@ test('applyTypeGate: drops the off-category candidate that motivated this module
   // The reported bug: "high rise wide leg jeans" returning a high-rise bikini.
   const bikini = candidate(999, 'swimwear', 'bikini-bottom')
   const r = applyTypeGate([...manyJeans(), bikini], JEANS_INTENT, JEANS_QUERY)
+
   assert.equal(r.applied, true)
   assert.equal(r.dropped, 1)
   assert.ok(!r.kept.includes(bikini))
@@ -72,6 +74,7 @@ test('applyTypeGate: keeps same-category neighbours', () => {
   // Trousers are a defensible answer to a jeans query; bikinis are not.
   const trousers = candidate(500, 'bottom', 'trousers')
   const r = applyTypeGate([trousers, ...manyJeans()], JEANS_INTENT, JEANS_QUERY)
+
   assert.ok(r.kept.includes(trousers))
 })
 
@@ -82,6 +85,7 @@ test('applyTypeGate: never reorders the candidates it keeps', () => {
   const bikini = candidate(999, 'swimwear', 'bikini-bottom')
   const input = [trousers, ...manyJeans(), bikini]
   const r = applyTypeGate(input, JEANS_INTENT, JEANS_QUERY)
+
   assert.deepEqual(
     r.kept.map((c) => c.id),
     input.filter((c) => c !== bikini).map((c) => c.id),
@@ -99,6 +103,7 @@ test('applyTypeGate: declines to fire on a garment type the shopper never typed'
     { category: 'top', subcategory: 'hoodie' },
     'something cozy for the weekend',
   )
+
   assert.equal(r.applied, false)
   assert.ok(r.kept.includes(joggers))
 })
@@ -114,6 +119,7 @@ test('applyTypeGate: fires when only the category is named, not the subcategory'
     { category: 'dress', subcategory: 'maxi-dress' },
     'beach vacation dress',
   )
+
   assert.equal(r.applied, true)
   assert.ok(!r.kept.includes(top))
   // The guessed subcategory must not evict the midis that share its category.
@@ -129,15 +135,18 @@ test('applyTypeGate: matches type words on whole words only', () => {
     { category: 'bottom', subcategory: 'shorts' },
     'short sleeve blouse',
   )
+
   assert.equal(r.applied, false)
 })
 
 test('applyTypeGate: recognises singular and informal forms of a type word', () => {
   const jeans = manyJeans()
   const bikini = candidate(999, 'swimwear', 'bikini-bottom')
+
   // Brands name garments in the singular; shoppers type either.
   for (const q of ['the ultimate wide-leg jean', 'high waisted denim']) {
     const r = applyTypeGate([...jeans, bikini], JEANS_INTENT, q)
+
     assert.equal(r.applied, true, q)
     assert.ok(!r.kept.includes(bikini), q)
   }
@@ -147,6 +156,7 @@ test('applyTypeGate: fails open when too few eligible candidates survive', () =>
   // Guards one scenario only: category extraction having broken corpus-wide.
   const offType = Array.from({ length: 40 }, (_, i) => candidate(i, 'top', 't-shirt'))
   const r = applyTypeGate([...offType, candidate(99, 'bottom', 'jeans')], JEANS_INTENT, JEANS_QUERY)
+
   assert.equal(r.applied, false)
   assert.equal(r.dropped, 0)
   assert.equal(r.kept.length, 41)
@@ -162,6 +172,7 @@ test('applyTypeGate: gates down to a short page rather than padding with the wro
     { category: 'outerwear', subcategory: 'jacket' },
     'black leather biker jacket',
   )
+
   assert.equal(r.applied, true)
   assert.equal(r.kept.length, 6)
   assert.equal(r.dropped, 60)
@@ -171,6 +182,7 @@ test('applyTypeGate: treats unenriched candidates as eligible rather than off-ty
   // A null category is missing extraction, not evidence of a wrong garment.
   const unknown = candidate(777, null, null)
   const r = applyTypeGate([...manyJeans(), unknown], JEANS_INTENT, JEANS_QUERY)
+
   assert.ok(r.kept.includes(unknown))
   assert.equal(r.dropped, 0)
 })
@@ -188,6 +200,7 @@ test('applyTypeGate: keeps a subcategory match whose category disagrees with the
     { category: 'knitwear', subcategory: 'sweater' },
     '100% cashmere sweater',
   )
+
   assert.equal(r.applied, true)
   assert.ok(r.kept.includes(sweater))
 })

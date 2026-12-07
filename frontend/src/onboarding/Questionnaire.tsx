@@ -57,6 +57,7 @@ export function Questionnaire({
   const toggleIn = (key: 'selectedBrands' | 'silhouettePrefs' | 'materialPrefs', v: string) =>
     setInput((p) => {
       const cur = p[key] ?? []
+
       return { ...p, [key]: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] }
     })
 
@@ -68,6 +69,7 @@ export function Questionnaire({
   async function submit() {
     setSaving(true)
     setError(null)
+
     try {
       onDone(await createUser(input))
     } catch (e) {
@@ -77,8 +79,11 @@ export function Questionnaire({
   }
 
   function next() {
-    if (last) void submit()
-    else setStep((s) => s + 1)
+    if (last) {
+      void submit()
+    } else {
+      setStep((s) => s + 1)
+    }
   }
 
   const current = STEPS[step]

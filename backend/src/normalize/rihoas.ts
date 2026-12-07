@@ -54,6 +54,7 @@ export function parseKV(description: string): RihoasKV {
 
   KEY_RE.lastIndex = 0
   let m: RegExpExecArray | null
+
   while ((m = KEY_RE.exec(description)) !== null) {
     marks.push({ key: m[1].toLowerCase(), at: m.index, len: m[0].length })
   }
@@ -61,12 +62,16 @@ export function parseKV(description: string): RihoasKV {
   marks.forEach((mark, i) => {
     const end = i + 1 < marks.length ? marks[i + 1].at : description.length
     let value = description.slice(mark.at + mark.len, end)
+
     // Trim the list separator that precedes the next key, plus stray dashes.
     value = value
       .replace(/[\s-]+$/, '')
       .replace(/^[\s-]+/, '')
       .trim()
-    if (value) out[mark.key] = value
+
+    if (value) {
+      out[mark.key] = value
+    }
   })
 
   return out
@@ -345,20 +350,32 @@ const SHOULDER_MAP: Record<string, string> = {
 
 function lookup(map: Record<string, string>, value: string): string | null {
   const k = value.toLowerCase().replace(/\s+/g, ' ').trim()
-  if (map[k]) return map[k]
+
+  if (map[k]) {
+    return map[k]
+  }
+
   // Substring fallback, longest key first so "sweetheart neck" beats "neck".
   for (const key of Object.keys(map).sort((a, b) => b.length - a.length)) {
-    if (k.includes(key)) return map[key]
+    if (k.includes(key)) {
+      return map[key]
+    }
   }
+
   return null
 }
 
 function lookupMany(map: Record<string, string>, value: string): string[] {
   const out = new Set<string>()
+
   for (const part of splitList(value)) {
     const hit = lookup(map, part)
-    if (hit) out.add(hit)
+
+    if (hit) {
+      out.add(hit)
+    }
   }
+
   return [...out]
 }
 
@@ -390,19 +407,31 @@ export function extractRihoasAttributes(description: string): RihoasAttributes {
   const kv = parseKV(description)
 
   const details = new Set<string>()
-  if (kv.embellishment) for (const d of lookupMany(DETAIL_MAP, kv.embellishment)) details.add(d)
+
+  if (kv.embellishment) {
+    for (const d of lookupMany(DETAIL_MAP, kv.embellishment)) {
+      details.add(d)
+    }
+  }
 
   const occasion = new Set<string>()
+
   for (const key of ['occasion', 'style']) {
-    if (kv[key]) for (const o of lookupMany(OCCASION_MAP, kv[key])) occasion.add(o)
+    if (kv[key]) {
+      for (const o of lookupMany(OCCASION_MAP, kv[key])) {
+        occasion.add(o)
+      }
+    }
   }
 
   const fabric = new Set<string>()
+
   // `Material:` is where Rihoas puts construction (Chiffon, Knit, Worsted) as
   // often as fibre, so it feeds fabric; `Fabric:` is the percentage breakdown.
   if (kv.material) {
     for (const part of splitList(kv.material)) {
       const p = part.toLowerCase().trim()
+
       if (
         [
           'chiffon',
@@ -427,22 +456,34 @@ export function extractRihoasAttributes(description: string): RihoasAttributes {
 
   // Pattern can come from Pattern Type or, failing that, from Material: Lace.
   let pattern = kv['pattern type'] ? lookup(PATTERN_MAP, kv['pattern type']) : null
-  if (!pattern && kv.material) pattern = lookup(PATTERN_MAP, kv.material)
+
+  if (!pattern && kv.material) {
+    pattern = lookup(PATTERN_MAP, kv.material)
+  }
 
   // Silhouette: prefer the explicit key, fall back to Dress Type.
   let silhouette = kv.silhouette ? lookup(SILHOUETTE_MAP, kv.silhouette) : null
-  if (!silhouette && kv['dress type']) silhouette = lookup(SILHOUETTE_MAP, kv['dress type'])
+
+  if (!silhouette && kv['dress type']) {
+    silhouette = lookup(SILHOUETTE_MAP, kv['dress type'])
+  }
 
   // Sleeve Length is the authoritative key; Sleeve Type is a fallback.
   let sleeve = kv['sleeve length'] ? lookup(SLEEVE_MAP, kv['sleeve length']) : null
-  if (!sleeve && kv['sleeve type']) sleeve = lookup(SLEEVE_MAP, kv['sleeve type'])
+
+  if (!sleeve && kv['sleeve type']) {
+    sleeve = lookup(SLEEVE_MAP, kv['sleeve type'])
+  }
 
   const neckline = kv.neckline ? lookup(NECKLINE_MAP, kv.neckline) : null
 
   // "Straps" appears under Neckline but describes the shoulder, so it is routed
   // to the shoulder field instead of being discarded.
   let shoulder = kv['sleeve type'] ? lookup(SHOULDER_MAP, kv['sleeve type']) : null
-  if (!shoulder && kv.neckline) shoulder = lookup(SHOULDER_MAP, kv.neckline)
+
+  if (!shoulder && kv.neckline) {
+    shoulder = lookup(SHOULDER_MAP, kv.neckline)
+  }
 
   const stretchFit = kv['fabric stretch']?.toLowerCase() ?? ''
   const fit = /high stretch/.test(stretchFit)
@@ -474,7 +515,11 @@ export function extractRihoasAttributes(description: string): RihoasAttributes {
  */
 export function colorFromRihoasName(name: string, known: readonly string[]): string | null {
   const first = name.trim().split(/\s+/)[0]?.toLowerCase()
-  if (!first) return null
+
+  if (!first) {
+    return null
+  }
+
   return known.includes(first) ? first : null
 }
 

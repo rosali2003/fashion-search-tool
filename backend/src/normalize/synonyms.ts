@@ -171,16 +171,27 @@ export const SYNONYMS: Record<string, readonly string[]> = {
  */
 export function expand(term: string): string[] {
   const forms = SYNONYMS[term]
-  if (!forms) return [term.replace(/-/g, ' ')]
+
+  if (!forms) {
+    return [term.replace(/-/g, ' ')]
+  }
+
   return [...new Set([term.replace(/-/g, ' '), ...forms])]
 }
 
 /** Expand many terms into one de-duplicated, space-joined string for indexing. */
 export function expandAll(terms: readonly (string | null | undefined)[]): string {
   const out = new Set<string>()
+
   for (const t of terms) {
-    if (!t) continue
-    for (const form of expand(t)) out.add(form)
+    if (!t) {
+      continue
+    }
+
+    for (const form of expand(t)) {
+      out.add(form)
+    }
   }
+
   return [...out].join(' ')
 }

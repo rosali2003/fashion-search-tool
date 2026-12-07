@@ -37,6 +37,7 @@ test('regression: plural garment nouns must match', () => {
 
 test('denim shorts classify as a bottom, not an accessory', () => {
   const r = applyRules('3" Low Rise Denim Shorts', null)
+
   assert.equal(r.category, 'bottom')
   assert.equal(r.subcategory, 'shorts')
   assert.equal(r.rise, 'low-rise')
@@ -48,6 +49,7 @@ test('gauze pants are not mini-length', () => {
     'Cotton Gauze Easy Split-Hem Pants',
     'A minimalist silhouette with a relaxed drape and a split hem.',
   )
+
   assert.equal(r.category, 'bottom')
   assert.equal(r.subcategory, 'trousers')
   assert.equal(r.length, null, '"minimalist" must not read as "mini"')
@@ -81,9 +83,14 @@ test('necklines are read off the name', () => {
     ['CloseKnit Jersey Boatneck Crop Tank Top', 'boat'],
     ['Original Contour Waver Dress', 'crew'],
   ]
+
   for (const [name, expected] of cases) {
     const got = applyRules(name, null).neckline
-    if (expected === 'crew') continue // no neckline token in that name; covered below
+
+    if (expected === 'crew') {
+      continue
+    } // no neckline token in that name; covered below
+
     assert.equal(got, expected, `${name} -> ${expected}, got ${got}`)
   }
 })
@@ -95,6 +102,7 @@ test('a name with no neckline token yields null rather than a guess', () => {
 test('the canary target is classified correctly', () => {
   // The product the canary query must surface.
   const r = applyRules('Off White Turtle Tie Regular Sleeve Shirt', null)
+
   assert.equal(r.category, 'top')
   assert.equal(r.subcategory, 'shirt')
   assert.equal(r.neckline, 'turtleneck', 'turtle = the "high collar" the query asks for')
@@ -105,6 +113,7 @@ test('the canary target is classified correctly', () => {
 test('colours come from the name only, never the description', () => {
   // Brand copy routinely names colours the garment is not.
   const r = applyRules('Linen Shirt', 'A crisp white linen shirt that pairs well with black denim.')
+
   assert.deepEqual(r.colors, [], 'description colours must not become facets')
 })
 

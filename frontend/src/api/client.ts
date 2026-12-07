@@ -30,17 +30,24 @@ export const clearUserId = (): void => {
 export async function fetchSession(): Promise<AuthSession> {
   const version = ++sessionVersion
   const session = await json<AuthSession>(await fetch('/api/auth/session', { cache: 'no-store' }))
-  if (version !== sessionVersion) throw new DOMException('Session changed', 'AbortError')
+
+  if (version !== sessionVersion) {
+    throw new DOMException('Session changed', 'AbortError')
+  }
+
   currentUserId = session.user?.id ?? null
+
   return session
 }
 
-async function authMutation(path: string, body: object = {}, method = 'POST'): Promise<void> {
+async function authMutation(
+  path: string,
+  body: object = {},
+  method: 'POST' | 'PUT' = 'POST',
+): Promise<void> {
   sessionVersion++
   await json(
     await fetch(`/api/auth/${path}`, {
-      // `method` is always a mutating verb here; the rule misreads the variable as GET.
-      // oxlint-disable-next-line unicorn/no-invalid-fetch-options
       method,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -63,8 +70,10 @@ export const updateName = (name: string): Promise<void> => authMutation('name', 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string }
+
     throw new Error(body.error ?? `Request failed (${res.status})`)
   }
+
   return (await res.json()) as T
 }
 
@@ -88,6 +97,7 @@ export async function search(
     }),
     signal: opts.signal,
   })
+
   return json<SearchResponse>(res)
 }
 
@@ -102,7 +112,9 @@ export async function createUser(input: OnboardingInput): Promise<string> {
     body: JSON.stringify(input),
   })
   const { userId } = await json<{ userId: string }>(res)
+
   setUserId(userId)
+
   return userId
 }
 
@@ -120,6 +132,7 @@ export async function suggestPair(
     body: JSON.stringify({ productIds }),
   })
   const { pair } = await json<{ pair: PairItem[] | null }>(res)
+
   return pair
 }
 
@@ -133,6 +146,7 @@ export async function recordComparison(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ winnerId, loserId }),
   })
+
   return json<{ comparisons: number; profileStable: boolean }>(res)
 }
 

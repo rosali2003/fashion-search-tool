@@ -96,13 +96,17 @@ export function normalizeProduct(
 
   // Gap states fit and rise in structured blocks, which beat the same words
   // appearing in prose.
-  if (brand === 'gap') Object.assign(textAttrs, applyGapBlocks(p.description))
+  if (brand === 'gap') {
+    Object.assign(textAttrs, applyGapBlocks(p.description))
+  }
 
   // Rihoas publishes a key-value attribute block: authoritative, and free.
   let rihoasWaistPosition: string | null = null
   let rihoasShoulder: string | null = null
+
   if (brand === 'rihoas' && p.description) {
     const rk = extractRihoasAttributes(p.description)
+
     textAttrs.silhouette = rk.silhouette ?? textAttrs.silhouette
     textAttrs.neckline = rk.neckline ?? textAttrs.neckline
     textAttrs.sleeve_length = rk.sleeve_length ?? textAttrs.sleeve_length
@@ -119,16 +123,21 @@ export function normalizeProduct(
     rihoasShoulder = rk.v_shoulder_treatment
 
     const c = colorFromRihoasName(p.name, KNOWN_COLORS)
-    if (c) textAttrs.colors = [...new Set([c, ...textAttrs.colors])]
+
+    if (c) {
+      textAttrs.colors = [...new Set([c, ...textAttrs.colors])]
+    }
   }
 
   // Uniqlo puts the colourway after a pipe in the name.
   if (variant) {
     textAttrs.pattern = patternFromVariant(variant) ?? textAttrs.pattern
   }
+
   // Uniqlo also brackets colourways inside the material string.
   if (material.colors.length) {
     const mapped = material.colors.flatMap((c) => (KNOWN_COLORS.includes(c) ? [c] : []))
+
     textAttrs.colors = [...new Set([...textAttrs.colors, ...mapped])]
   }
 
@@ -154,6 +163,7 @@ export function normalizeProduct(
   const resolved = resolveAttributes(safe, null)
 
   const img = ingestImages(p.local_image_paths)
+
   stats.imagesLinked += img.linked
   stats.imagesMissing += img.missing
 

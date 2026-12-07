@@ -13,6 +13,7 @@ test('authentication requires same-origin JSON for cookie-backed mutations', () 
   const origin = appOrigin()
   const request = (headers: Record<string, string>) =>
     new Request(`${origin}/api/auth/logout`, { method: 'POST', headers })
+
   assert.equal(isTrustedMutation(request({ origin, 'content-type': 'application/json' })), true)
   assert.equal(
     isTrustedMutation(
@@ -35,6 +36,7 @@ test('authentication requires same-origin JSON for cookie-backed mutations', () 
 
 test('email normalization preserves dots and plus aliases and rejects malformed input', () => {
   assert.equal(normalizeEmail(' Person.Name+ink@EXAMPLE.com '), 'person.name+ink@example.com')
+
   for (const value of [
     null,
     {},
@@ -51,6 +53,7 @@ test('email normalization preserves dots and plus aliases and rejects malformed 
 test('session tokens have independent entropy and only hashes are stored', () => {
   const first = randomToken()
   const second = randomToken()
+
   assert.equal(first.length, 43)
   assert.notEqual(first, second)
   assert.notEqual(hashToken(first), first)

@@ -10,6 +10,7 @@ import path from 'node:path'
 import dotenv from 'dotenv'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+
 dotenv.config({ path: path.join(REPO_ROOT, '.env') })
 
 import pg from 'pg'

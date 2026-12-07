@@ -47,6 +47,7 @@ function schema(): Record<string, unknown> {
     type: 'array',
     items: { type: 'string', enum: [...values] },
   })
+
   return {
     type: 'object',
     properties: {
@@ -118,25 +119,41 @@ export function sanitizeExtraction(raw: unknown): {
   dropped: number
 } {
   const container = raw as { products?: unknown }
-  if (!Array.isArray(container.products)) return { items: [], dropped: 0 }
+
+  if (!Array.isArray(container.products)) {
+    return { items: [], dropped: 0 }
+  }
 
   let dropped = 0
   const items: ExtractedAttributes[] = []
 
   for (const entry of container.products) {
-    if (typeof entry !== 'object' || entry === null) continue
+    if (typeof entry !== 'object' || entry === null) {
+      continue
+    }
+
     const r = entry as Record<string, unknown>
-    if (typeof r.index !== 'number') continue
+
+    if (typeof r.index !== 'number') {
+      continue
+    }
 
     const single = (field: Parameters<typeof coerce>[0]) => {
       const v = coerce(field, r[field])
-      if (r[field] != null && v === null) dropped++
+
+      if (r[field] != null && v === null) {
+        dropped++
+      }
+
       return v
     }
+
     const multi = (field: Parameters<typeof coerceMany>[0]) => {
       const v = coerceMany(field, r[field])
+
       if (Array.isArray(r[field])) {
         const seen = new Set(v)
+
         dropped += (r[field] as unknown[]).filter(
           (x) =>
             typeof x !== 'string' ||
@@ -148,6 +165,7 @@ export function sanitizeExtraction(raw: unknown): {
             ),
         ).length
       }
+
       return v
     }
 
@@ -216,5 +234,6 @@ export async function extractBatch(
   })
 
   const { items, dropped } = sanitizeExtraction(result)
+
   return { items, usage, dropped }
 }

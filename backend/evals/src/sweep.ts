@@ -51,6 +51,7 @@ async function main(): Promise<void> {
   const original = { ...boosts }
 
   const total = TITLE.length * ATTRS.length * MATERIAL.length * BODY.length
+
   console.log(`sweeping ${total} configurations over ${cases.length} cases\n`)
   const started = Date.now()
 
@@ -74,13 +75,17 @@ async function main(): Promise<void> {
             const candidateUrls = candidates.map((r) => r.product_url)
 
             const n = ndcgAt(ranked, c.judgments, 10)
+
             ndcgs.push(n)
             recalls.push(recallAt(candidateUrls, c.judgments, CANDIDATE_LIMIT))
             bySlice.set(c.slice, [...(bySlice.get(c.slice) ?? []), n])
 
             if (c.gate) {
               const idx = ranked.indexOf(c.gate.url)
-              if (idx !== -1 && idx + 1 <= c.gate.k) gates++
+
+              if (idx !== -1 && idx + 1 <= c.gate.k) {
+                gates++
+              }
             }
           }
 
@@ -115,6 +120,7 @@ async function main(): Promise<void> {
 
   console.log('  title attrs material body | recall@120  nDCG@10   worst-slice  gates')
   console.log('  ' + '-'.repeat(72))
+
   for (const r of rows.slice(0, 12)) {
     console.log(
       `  ${String(r.title).padStart(5)} ${String(r.attrs).padStart(5)} ${String(r.material).padStart(8)} ${String(r.body).padStart(4)} |` +
@@ -124,6 +130,7 @@ async function main(): Promise<void> {
 
   const best = rows[0]
   const se = best.ndcgSe
+
   console.log(`\nswept in ${((Date.now() - started) / 1000).toFixed(1)}s`)
   console.log(`
 NOTE: nDCG@10 standard error is ±${se.toFixed(3)} at n=${cases.length}. Any difference

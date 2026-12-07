@@ -49,9 +49,16 @@ function attributesOf(c: Candidate): string[] {
 }
 
 function materialBadge(c: Candidate): string | null {
-  if (!c.material_clean) return null
+  if (!c.material_clean) {
+    return null
+  }
+
   const first = c.material_clean.split(',')[0]?.trim()
-  if (!first) return null
+
+  if (!first) {
+    return null
+  }
+
   return first.length <= 24 ? first : (c.primary_fiber ?? null)
 }
 
@@ -82,6 +89,7 @@ search.post('/', async (c) => {
   const started = Date.now()
 
   let body: Record<string, unknown>
+
   try {
     body = (await c.req.json()) as Record<string, unknown>
   } catch {
@@ -89,6 +97,7 @@ search.post('/', async (c) => {
   }
 
   const query = (typeof body.query === 'string' ? body.query : '').trim().slice(0, MAX_QUERY_CHARS)
+
   c.header('Cache-Control', 'no-store')
   const userId = (await currentSession(c))?.user_id ?? null
   const brands = Array.isArray(body.brands)
@@ -103,6 +112,7 @@ search.post('/', async (c) => {
   }
 
   let usage: Usage = emptyUsage()
+
   const track = (u: Usage) => {
     usage = addUsage(usage, u)
   }
@@ -130,8 +140,12 @@ search.post('/', async (c) => {
       total_candidates: 0,
       empty_reason: 'no_matches',
     }
+
     // Distinguish "your filters are too narrow" from "we have nothing like this".
-    if (brands.length > 0) meta.would_match_without_filters = await countMatchingFilters([])
+    if (brands.length > 0) {
+      meta.would_match_without_filters = await countMatchingFilters([])
+    }
+
     return c.json({ results: [], meta })
   }
 
@@ -221,6 +235,7 @@ search.post('/', async (c) => {
   const results = [
     ...scored.map((s) => {
       const idx = windowed.indexOf(s.candidate)
+
       return toResult(
         s.candidate,
         reasonByIndex.get(idx) ?? null,
@@ -232,6 +247,7 @@ search.post('/', async (c) => {
   ].slice(0, RESULT_LIMIT)
 
   const cost = costUsd(usage)
+
   console.log(
     JSON.stringify({
       level: 'info',

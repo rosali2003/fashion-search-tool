@@ -12,6 +12,7 @@ test(
     const connection = new URL(process.env.AUTH_TEST_DATABASE_URL!)
     const schema = `ink_auth_test_${randomUUID().replaceAll('-', '')}`
     const admin = new pg.Pool({ connectionString: connection.href })
+
     await admin.query(`create schema ${schema}`)
     connection.searchParams.set('options', `-csearch_path=${schema},public`)
     process.env.DATABASE_URL = connection.href
@@ -36,11 +37,15 @@ test(
       email: 'google@example.com',
       name: 'Google Person',
     }
+
     providers.sendCode = async (email) => {
       const sid = randomUUID()
+
       sent.set(sid, email)
+
       return sid
     }
+
     providers.checkCode = async (sid, code, email) => sent.get(sid) === email && code === '123456'
     providers.googleStart = async (state) => `https://accounts.google.com/?state=${state}`
     providers.googleFinish = async () => googleIdentity
@@ -53,11 +58,13 @@ test(
       await (await import('../db/migrations/008_style_cluster.js')).up(migrationDb)
       await migration.up(migrationDb)
       const app = new Hono().basePath('/api')
+
       app.use('*', protectMutations)
       app.route('/auth', (await import('../routes/auth.js')).default)
       app.route('/users', (await import('../routes/users.js')).default)
       app.route('/search', (await import('../routes/search.js')).default)
       type Jar = Map<string, string>
+
       const request = async (
         jar: Jar,
         path: string,
@@ -75,17 +82,25 @@ test(
           },
           body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
         })
+
         for (const cookie of response.headers.getSetCookie()) {
           const [pair] = cookie.split(';')
           const split = pair.indexOf('=')
           const key = pair.slice(0, split)
           const value = pair.slice(split + 1)
-          if (value) jar.set(key, value)
-          else jar.delete(key)
+
+          if (value) {
+            jar.set(key, value)
+          } else {
+            jar.delete(key)
+          }
         }
+
         return response
       }
+
       const clearLimits = () => db.deleteFrom('auth_limits').execute()
+
       const emailLogin = async (jar: Jar, email: string) => {
         await clearLimits()
         assert.equal((await request(jar, '/auth/email/request', 'POST', { email })).status, 200)
@@ -93,13 +108,17 @@ test(
           (await request(jar, '/auth/email/verify', 'POST', { code: '123456' })).status,
           200,
         )
+
         return (await (await request(jar, '/auth/session')).json()).user
       }
+
       const googleLogin = async (jar: Jar) => {
         const response = await request(jar, '/auth/google')
         const state = new URL(response.headers.get('location')!).searchParams.get('state')!
+
         return request(jar, `/auth/google/callback?state=${state}&code=code`)
       }
+
       const guest: Jar = new Map()
       let guestId: string
       let accountToken: string
@@ -108,6 +127,7 @@ test(
         'guests can browse and save profiles; a UUID alone grants no access',
         async () => {
           const session = await (await request(guest, '/auth/session')).json()
+
           assert.equal(session.user, null)
           assert.equal(
             (await request(guest, '/search', 'POST', { query: '', userId: randomUUID() })).status,
@@ -117,6 +137,7 @@ test(
             heightCm: 170,
             styleCluster: 'minimal',
           })
+
           assert.equal(created.status, 201)
           assert.match(created.headers.get('set-cookie')!, /HttpOnly/)
           guestId = (await created.json()).userId
@@ -160,13 +181,16 @@ test(
         async () => {
           const guestToken = guest.get('ink_session')!
           const user = await emailLogin(guest, 'email@example.com')
+
           assert.equal(user.id, guestId)
           assert.equal(user.authenticated, true)
           accountToken = guest.get('ink_session')!
           assert.notEqual(accountToken, guestToken)
           const old = new Map([['ink_session', guestToken]])
+
           assert.equal((await (await request(old, '/auth/session')).json()).user, null)
           const profile = await (await request(guest, `/users/${guestId}`)).json()
+
           assert.equal(profile.body.height_cm, 170)
           assert.equal(profile.comparisonsCount, 1)
           assert.equal(
@@ -182,6 +206,7 @@ test(
           assert.equal((await request(guest, '/auth/name', 'PUT', { name: 'Rosali' })).status, 200)
           assert.equal((await (await request(guest, '/auth/session')).json()).user.name, 'Rosali')
           const saved = await request(guest, '/users', 'POST', { heightCm: 172 })
+
           assert.equal((await saved.json()).userId, guestId)
         },
       )
@@ -194,6 +219,7 @@ test(
             await (await request(second, '/users', 'POST', { heightCm: 190 })).json()
           ).userId
           const user = await emailLogin(second, 'EMAIL@example.com')
+
           assert.equal(user.id, guestId)
           assert.equal(user.name, 'Rosali')
           assert.equal(
@@ -218,12 +244,15 @@ test(
           const state = new URL(start.headers.get('location')!).searchParams.get('state')!
           const replay = new Map(browser)
           const callback = `/auth/google/callback?state=${state}&code=code`
+
           assert.equal((await request(browser, callback)).headers.get('location'), '/?auth=success')
           assert.equal((await request(replay, callback)).headers.get('location'), '/?auth=failed')
           const session = await (await request(browser, '/auth/session')).json()
+
           assert.equal(session.user.id, id)
           assert.equal(session.user.name, 'Google Person')
           const second: Jar = new Map()
+
           assert.equal((await googleLogin(second)).headers.get('location'), '/?auth=success')
           assert.equal((await (await request(second, '/auth/session')).json()).user.id, id)
           assert.equal((await emailLogin(new Map(), 'google@example.com')).id, id)
@@ -239,6 +268,7 @@ test(
             name: 'Changed Name',
           }
           const browser: Jar = new Map()
+
           assert.equal((await googleLogin(browser)).headers.get('location'), '/?auth=link')
           assert.equal((await (await request(browser, '/auth/session')).json()).user, null)
           await clearLimits()
@@ -259,6 +289,7 @@ test(
           assert.equal((await (await request(browser, '/auth/session')).json()).user.id, guestId)
           assert.equal((await (await request(browser, '/auth/session')).json()).user.name, 'Rosali')
           const next: Jar = new Map()
+
           assert.equal((await googleLogin(next)).headers.get('location'), '/?auth=success')
           assert.equal((await (await request(next, '/auth/session')).json()).user.id, guestId)
         },
@@ -269,6 +300,7 @@ test(
         async () => {
           await clearLimits()
           const browser: Jar = new Map()
+
           assert.equal(
             (await request(browser, '/auth/email/request', 'POST', { email: 'limits@example.com' }))
               .status,
@@ -283,12 +315,14 @@ test(
               .status,
             429,
           )
+
           for (let attempt = 0; attempt < 5; attempt++) {
             assert.equal(
               (await request(browser, '/auth/email/verify', 'POST', { code: '000000' })).status,
               400,
             )
           }
+
           assert.equal(
             (await request(browser, '/auth/email/verify', 'POST', { code: '123456' })).status,
             400,
@@ -311,6 +345,7 @@ test(
             request(browser, '/auth/email/verify', 'POST', { code: '123456' }),
             request(copy, '/auth/email/verify', 'POST', { code: '123456' }),
           ])
+
           assert.equal(results.filter((response) => response.status === 200).length, 1)
         },
       )
@@ -323,10 +358,12 @@ test(
             .userId
           const sendCode = providers.sendCode
           const googleFinish = providers.googleFinish
+
           try {
             providers.sendCode = async () => {
               throw new Error('Simulated delivery failure')
             }
+
             await clearLimits()
             assert.equal(
               (
@@ -336,13 +373,16 @@ test(
               ).status,
               503,
             )
+
             providers.googleFinish = async () => {
               throw new Error('Simulated Google failure')
             }
+
             assert.equal((await googleLogin(browser)).headers.get('location'), '/?auth=failed')
             assert.equal((await (await request(browser, '/auth/session')).json()).user.id, id)
             const start = await request(browser, '/auth/google')
             const state = new URL(start.headers.get('location')!).searchParams.get('state')!
+
             await db
               .updateTable('auth_challenges')
               .set({ expires_at: new Date(0) })
@@ -374,17 +414,20 @@ test(
         const first: Jar = new Map()
         const second: Jar = new Map()
         const responses = await Promise.all([googleLogin(first), googleLogin(second)])
+
         assert.ok(
           responses.every((response) => response.headers.get('location') === '/?auth=success'),
         )
         const firstUser = (await (await request(first, '/auth/session')).json()).user
         const secondUser = (await (await request(second, '/auth/session')).json()).user
+
         assert.equal(firstUser.id, secondUser.id)
         const rows = await db
           .selectFrom('accounts')
           .select('user_id')
           .where('google_subject', '=', 'concurrent-google')
           .execute()
+
         assert.equal(rows.length, 1)
       })
 
@@ -416,6 +459,7 @@ test(
           const browser: Jar = new Map()
           const start = await request(browser, '/auth/google')
           const state = new URL(start.headers.get('location')!).searchParams.get('state')!
+
           assert.equal(
             (
               await request(browser, `/auth/google/callback?state=${state}&error=access_denied`)
@@ -432,6 +476,7 @@ test(
           delete process.env.GOOGLE_CLIENT_SECRET
           delete process.env.TWILIO_AUTH_TOKEN
           const session = await (await request(new Map(), '/auth/session')).json()
+
           assert.equal(session.googleEnabled, false)
           assert.equal(session.emailEnabled, false)
           assert.equal(
@@ -449,6 +494,7 @@ test(
           const results = await Promise.all(
             Array.from({ length: 12 }, () => takeLimit('concurrent', 3, 60)),
           )
+
           assert.equal(results.filter(Boolean).length, 3)
           await db
             .updateTable('auth_limits')

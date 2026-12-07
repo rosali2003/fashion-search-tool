@@ -23,7 +23,11 @@ export type Challenge = Selectable<Database['auth_challenges']>
 
 export async function currentSession(context: Context): Promise<Session | null> {
   const token = getCookie(context, SESSION_COOKIE)
-  if (!token) return null
+
+  if (!token) {
+    return null
+  }
+
   return (
     (await db
       .selectFrom('sessions')
@@ -38,22 +42,31 @@ export async function currentSession(context: Context): Promise<Session | null> 
 
 export async function revokeSession(context: Context): Promise<void> {
   const token = getCookie(context, SESSION_COOKIE)
-  if (token) await db.deleteFrom('sessions').where('token_hash', '=', hashToken(token)).execute()
+
+  if (token) {
+    await db.deleteFrom('sessions').where('token_hash', '=', hashToken(token)).execute()
+  }
+
   for (const cookie of [GOOGLE_COOKIE, EMAIL_COOKIE, LINK_COOKIE]) {
     const challenge = getCookie(context, cookie)
-    if (challenge)
+
+    if (challenge) {
       await db
         .deleteFrom('auth_challenges')
         .where('token_hash', '=', hashToken(challenge))
         .execute()
+    }
+
     deleteCookie(context, cookie, cookieOptions(0))
   }
+
   deleteCookie(context, SESSION_COOKIE, cookieOptions(0))
 }
 
 export async function issueSession(context: Context, userId: string): Promise<void> {
   const token = randomToken()
   const maxAge = 60 * 60 * 24 * 30
+
   await db
     .insertInto('sessions')
     .values({
@@ -68,8 +81,11 @@ export async function issueSession(context: Context, userId: string): Promise<vo
 
 export async function requireOwner(context: Context, next: () => Promise<void>) {
   const session = await currentSession(context)
-  if (!session || session.user_id !== context.req.param('id'))
+
+  if (!session || session.user_id !== context.req.param('id')) {
     return context.json({ error: 'Profile access requires its session' }, 401)
+  }
+
   await next()
 }
 
@@ -79,14 +95,19 @@ export async function saveChallenge(
   values: Omit<Challenge, 'token_hash' | 'attempts' | 'expires_at'>,
 ) {
   const previous = getCookie(context, cookie)
-  if (previous)
+
+  if (previous) {
     await db.deleteFrom('auth_challenges').where('token_hash', '=', hashToken(previous)).execute()
+  }
+
   const token = randomToken()
+
   await db
     .insertInto('auth_challenges')
     .values({ ...values, token_hash: hashToken(token), expires_at: new Date(Date.now() + 600_000) })
     .execute()
   setCookie(context, cookie, token, cookieOptions(600))
+
   return token
 }
 
@@ -97,7 +118,11 @@ export async function loadChallenge(
   session: Session | null,
 ) {
   const token = getCookie(context, cookie)
-  if (!token) return null
+
+  if (!token) {
+    return null
+  }
+
   const challenge = await db
     .selectFrom('auth_challenges')
     .selectAll()
@@ -105,6 +130,7 @@ export async function loadChallenge(
     .where('kind', '=', kind)
     .where('expires_at', '>', new Date())
     .executeTakeFirst()
+
   return challenge && challenge.session_hash === (session?.token_hash ?? null) ? challenge : null
 }
 
@@ -142,9 +168,11 @@ export async function resolveAccount(
   session: Session | null,
 ): Promise<{ userId: string } | { needsLink: true }> {
   const { email, subject } = identity
+
   await sql`select pg_advisory_xact_lock(hashtextextended(${`email:${email}`}, 0))`.execute(
     database,
   )
+
   if (subject) {
     await sql`select pg_advisory_xact_lock(hashtextextended(${`google:${subject}`}, 0))`.execute(
       database,
@@ -154,27 +182,40 @@ export async function resolveAccount(
       .select('user_id')
       .where('google_subject', '=', subject)
       .executeTakeFirst()
-    if (google) return { userId: google.user_id }
+
+    if (google) {
+      return { userId: google.user_id }
+    }
   }
+
   const existing = await database
     .selectFrom('accounts')
     .selectAll()
     .where('email', '=', email)
     .executeTakeFirst()
+
   if (existing) {
     if (subject) {
-      if (!identity.emailProven) return { needsLink: true }
-      if (existing.google_subject && existing.google_subject !== subject)
+      if (!identity.emailProven) {
+        return { needsLink: true }
+      }
+
+      if (existing.google_subject && existing.google_subject !== subject) {
         throw new Error('Account already linked')
+      }
+
       await database
         .updateTable('accounts')
         .set({ google_subject: subject })
         .where('user_id', '=', existing.user_id)
         .execute()
     }
+
     return { userId: existing.user_id }
   }
+
   let userId: string
+
   if (session && !session.email) {
     await database
       .selectFrom('users')
@@ -193,7 +234,11 @@ export async function resolveAccount(
       .where('token_hash', '=', session.token_hash)
       .where('expires_at', '>', new Date())
       .executeTakeFirst()
-    if (claimed || !live) throw new Error('Guest session changed')
+
+    if (claimed || !live) {
+      throw new Error('Guest session changed')
+    }
+
     userId = session.user_id
     await database.deleteFrom('sessions').where('user_id', '=', userId).execute()
   } else {
@@ -202,19 +247,24 @@ export async function resolveAccount(
       .values({ display_name: null })
       .returning('id')
       .executeTakeFirstOrThrow()
+
     userId = user.id
     await emptyPreferences(database, userId)
   }
+
   await database
     .insertInto('accounts')
     .values({ user_id: userId, email, google_subject: subject ?? null })
     .execute()
-  if (identity.name)
+
+  if (identity.name) {
     await database
       .updateTable('users')
       .set({ display_name: identity.name.slice(0, 80) })
       .where('id', '=', userId)
       .execute()
+  }
+
   return { userId }
 }
 

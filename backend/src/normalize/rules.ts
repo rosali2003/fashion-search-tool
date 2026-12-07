@@ -357,13 +357,24 @@ const SEASON_PATTERNS: [RegExp, string][] = [
 ]
 
 function first(patterns: [RegExp, string][], text: string): string | null {
-  for (const [re, value] of patterns) if (re.test(text)) return value
+  for (const [re, value] of patterns) {
+    if (re.test(text)) {
+      return value
+    }
+  }
+
   return null
 }
 
 function all(patterns: [RegExp, string][], text: string): string[] {
   const out = new Set<string>()
-  for (const [re, value] of patterns) if (re.test(text)) out.add(value)
+
+  for (const [re, value] of patterns) {
+    if (re.test(text)) {
+      out.add(value)
+    }
+  }
+
   return [...out]
 }
 
@@ -424,36 +435,61 @@ export function applyRules(name: string, description: string | null): RuleAttrib
  * words appearing in marketing prose, so they are read directly.
  */
 export function applyGapBlocks(description: string | null): Partial<RuleAttributes> {
-  if (!description) return {}
+  if (!description) {
+    return {}
+  }
+
   const out: Partial<RuleAttributes> = {}
 
   const fitBlock = description.match(/\bFit:\s*([^.]+)\./i)?.[1]
+
   if (fitBlock) {
     const f = first(FIT_PATTERNS, fitBlock)
-    if (f) out.fit = f
+
+    if (f) {
+      out.fit = f
+    }
+
     const sil = first(SILHOUETTE_PATTERNS, fitBlock)
-    if (sil) out.silhouette = sil
+
+    if (sil) {
+      out.silhouette = sil
+    }
   }
 
   const riseBlock = description.match(/\bRise:\s*([^.]+)\./i)?.[1]
+
   if (riseBlock) {
     const r = first(RISE_PATTERNS, riseBlock)
-    if (r) out.rise = r
+
+    if (r) {
+      out.rise = r
+    }
   }
 
   // Gap states these as bare sentences: "Crewneck." x9, "Short sleeves." x8,
   // "Sleeveless." x7, "Button front." x8.
   const neck = first(NECKLINE_PATTERNS, description)
-  if (neck) out.neckline = neck
+
+  if (neck) {
+    out.neckline = neck
+  }
+
   const sleeve = first(SLEEVE_PATTERNS, description)
-  if (sleeve) out.sleeve_length = sleeve
+
+  if (sleeve) {
+    out.sleeve_length = sleeve
+  }
 
   return out
 }
 
 /** Uniqlo encodes the colourway in the name variant: "Mini T-Shirt | Striped". */
 export function patternFromVariant(variant: string | null): string | null {
-  if (!variant) return null
+  if (!variant) {
+    return null
+  }
+
   return first(PATTERN_PATTERNS, variant)
 }
 

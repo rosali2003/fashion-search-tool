@@ -43,13 +43,18 @@ const SKIP_HANDLE_RE =
 async function collectProductUrls(limit: number): Promise<string[]> {
   console.log(`Fetching sitemap ${SITEMAP_URL}`)
   const res = await fetch(SITEMAP_URL, { headers: COMMON_HEADERS })
-  if (!res.ok) throw new Error(`sitemap returned HTTP ${res.status}`)
+
+  if (!res.ok) {
+    throw new Error(`sitemap returned HTTP ${res.status}`)
+  }
+
   const xml = await res.text()
 
   const all = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim())
   const urls = all.filter((u) => u.includes('/products/') && !SKIP_HANDLE_RE.test(u))
 
   console.log(`  ${all.length} sitemap entries, ${urls.length} after filtering`)
+
   return urls.slice(0, limit)
 }
 
@@ -72,11 +77,21 @@ async function collectProductUrls(limit: number): Promise<string[]> {
  * are not colour-suffixed.
  */
 function assetCodes(mpn: string | undefined): string[] {
-  if (!mpn) return []
+  if (!mpn) {
+    return []
+  }
+
   const parts = mpn.split('-')
   const codes: string[] = []
-  if (parts.length >= 4) codes.push(parts.slice(0, 4).join('-')) // style + colour
-  if (parts.length >= 3) codes.push(parts.slice(0, 3).join('-')) // style only
+
+  if (parts.length >= 4) {
+    codes.push(parts.slice(0, 4).join('-'))
+  } // style + colour
+
+  if (parts.length >= 3) {
+    codes.push(parts.slice(0, 3).join('-'))
+  } // style only
+
   return codes
 }
 
@@ -93,9 +108,13 @@ function galleryImages(html: string, codes: string[]): string[] {
 
   // Try style+colour first, then style alone.
   let matched: string[] = []
+
   for (const code of codes) {
     matched = all.filter((u) => u.toUpperCase().includes(code.toUpperCase()))
-    if (matched.length > 0) break
+
+    if (matched.length > 0) {
+      break
+    }
   }
 
   if (matched.length === 0) {
@@ -105,6 +124,7 @@ function galleryImages(html: string, codes: string[]): string[] {
     console.warn(
       `  ! no image carried code ${codes.join(' or ') || '(none)'} — skipping gallery rather than guessing`,
     )
+
     return []
   }
 
@@ -112,27 +132,38 @@ function galleryImages(html: string, codes: string[]): string[] {
   // Collapse those to one entry each so the gallery is distinct shots.
   const seenBase = new Set<string>()
   const out: string[] = []
+
   for (const url of matched) {
     const base = url.replace(/_(?:\d+x\d*|grande|large|medium|small|master)(?=\.[a-z]+$)/i, '')
-    if (seenBase.has(base)) continue
+
+    if (seenBase.has(base)) {
+      continue
+    }
+
     seenBase.add(base)
     out.push(url)
   }
+
   return out.slice(0, 8)
 }
 
 async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
   try {
     const res = await fetch(url, { headers: COMMON_HEADERS })
+
     if (!res.ok) {
       console.warn(`  ✗ HTTP ${res.status}`)
+
       return null
     }
+
     const html = await res.text()
 
     const group = readJsonLd(jsonLdBlocksFromHtml(html), 'ProductGroup')
+
     if (!group?.name) {
       console.warn('  ✗ no ProductGroup JSON-LD — page structure may have changed')
+
       return null
     }
 
@@ -147,7 +178,10 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
     const priceCents = priceRaw !== undefined ? parsePrice(String(priceRaw)) : null
 
     const imageUrls = galleryImages(html, assetCodes(variants[0]?.mpn))
-    if (imageUrls.length === 0) return null
+
+    if (imageUrls.length === 0) {
+      return null
+    }
 
     // Material lives in the page copy, not the structured data.
     const material = extractFibers(stripHtml(html))
@@ -169,6 +203,7 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
     }
   } catch (e) {
     console.warn(`  ✗ Failed to scrape ${url}: ${e}`)
+
     return null
   }
 }
@@ -178,21 +213,25 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
 async function run() {
   console.log('Skims scraper starting (sitemap + JSON-LD mode)...')
   const urls = await collectProductUrls(MAX_PRODUCTS)
+
   if (urls.length === 0) {
     console.error(`No product URLs found — check ${SITEMAP_URL}`)
     process.exit(1)
   }
 
   const products: ScrapedProduct[] = []
+
   for (let i = 0; i < urls.length; i++) {
     console.log(`\n[${i + 1}/${urls.length}] ${urls[i]}`)
     const product = await scrapeProductPage(urls[i])
+
     if (product) {
       products.push(product)
       console.log(
         `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, material: ${product.material ?? 'n/a'}`,
       )
     }
+
     await sleep(400)
   }
 

@@ -37,6 +37,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
     .addColumn('hits', 'integer', (column) => column.notNull())
     .addColumn('expires_at', 'timestamptz', (column) => column.notNull())
     .execute()
+
   for (const table of ['sessions', 'auth_challenges', 'auth_limits']) {
     await db.schema.createIndex(`${table}_expiry_idx`).on(table).column('expires_at').execute()
   }

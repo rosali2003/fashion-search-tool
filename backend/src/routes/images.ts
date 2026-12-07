@@ -31,13 +31,20 @@ images.get('/:hash', (c) => {
   }
 
   const file = resolveStored(hash)
-  if (!file) return c.json({ error: 'Not found' }, 404)
+
+  if (!file) {
+    return c.json({ error: 'Not found' }, 404)
+  }
 
   const resolved = path.resolve(file)
+
   if (!resolved.startsWith(path.resolve(IMAGE_STORE) + path.sep)) {
     return c.json({ error: 'Not found' }, 404)
   }
-  if (!existsSync(resolved)) return c.json({ error: 'Not found' }, 404)
+
+  if (!existsSync(resolved)) {
+    return c.json({ error: 'Not found' }, 404)
+  }
 
   const stat = statSync(resolved)
   const stream = Readable.toWeb(createReadStream(resolved)) as ReadableStream

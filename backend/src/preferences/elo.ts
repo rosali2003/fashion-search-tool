@@ -72,18 +72,26 @@ export function applyComparison(
       // silhouette still says something about that silhouette.
       if (winKey) {
         const cur = dict[winKey] ?? NEUTRAL
+
         dict[winKey] = clamp(cur + k * (1 - cur))
       }
+
       if (loseKey) {
         const cur = dict[loseKey] ?? NEUTRAL
+
         dict[loseKey] = clamp(cur - k * cur)
       }
+
       return
     }
-    if (winKey === loseKey) return // no signal
+
+    if (winKey === loseKey) {
+      return
+    } // no signal
 
     const w = dict[winKey] ?? NEUTRAL
     const l = dict[loseKey] ?? NEUTRAL
+
     dict[winKey] = clamp(w + k * (1 - w))
     dict[loseKey] = clamp(l - k * l)
   }
@@ -116,6 +124,7 @@ export function initialBrandScores(
   selected: readonly string[],
 ): Record<string, number> {
   const sel = new Set(selected.map((b) => b.toLowerCase()))
+
   return Object.fromEntries(
     allBrands.map((b) => [
       b.toLowerCase(),

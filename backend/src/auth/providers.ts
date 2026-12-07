@@ -14,7 +14,10 @@ export const redirectUri = () => `${appOrigin()}/api/auth/google/callback`
 let googleConfiguration: Promise<oidc.Configuration> | undefined
 
 async function googleConfig() {
-  if (!googleEnabled()) throw new Error('Google is not configured')
+  if (!googleEnabled()) {
+    throw new Error('Google is not configured')
+  }
+
   googleConfiguration ??= oidc
     .discovery(
       new URL('https://accounts.google.com'),
@@ -25,12 +28,14 @@ async function googleConfig() {
     )
     .then((config) => {
       oidc.enableNonRepudiationChecks(config)
+
       return config
     })
     .catch((error) => {
       googleConfiguration = undefined
       throw error
     })
+
   return googleConfiguration
 }
 
@@ -57,8 +62,11 @@ export const providers = {
     })
     const claims = tokens.claims()
     const email = normalizeEmail(claims?.email)
-    if (!claims?.sub || !email || claims.email_verified !== true)
+
+    if (!claims?.sub || !email || claims.email_verified !== true) {
       throw new Error('Verified Google email required')
+    }
+
     return {
       subject: claims.sub,
       email,
@@ -68,13 +76,17 @@ export const providers = {
 
   async sendCode(email: string): Promise<string> {
     const result = await twilioRequest('Verifications', { To: email, Channel: 'email' })
-    if (result.status !== 'pending' || typeof result.sid !== 'string')
+
+    if (result.status !== 'pending' || typeof result.sid !== 'string') {
       throw new Error('Email delivery failed')
+    }
+
     return result.sid
   },
 
   async checkCode(sid: string, code: string, email: string): Promise<boolean> {
     const result = await twilioRequest('VerificationCheck', { VerificationSid: sid, Code: code })
+
     return result.status === 'approved' && result.sid === sid && normalizeEmail(result.to) === email
   },
 }
@@ -83,7 +95,10 @@ async function twilioRequest(
   resource: string,
   fields: Record<string, string>,
 ): Promise<Record<string, unknown>> {
-  if (!emailEnabled()) throw new Error('Email is not configured')
+  if (!emailEnabled()) {
+    throw new Error('Email is not configured')
+  }
+
   const service = encodeURIComponent(process.env.TWILIO_VERIFY_SERVICE_SID!)
   const response = await fetch(`https://verify.twilio.com/v2/Services/${service}/${resource}`, {
     method: 'POST',
@@ -93,8 +108,14 @@ async function twilioRequest(
     },
     body: new URLSearchParams(fields),
   })
-  if (resource === 'VerificationCheck' && [400, 404, 429].includes(response.status))
+
+  if (resource === 'VerificationCheck' && [400, 404, 429].includes(response.status)) {
     return { status: 'invalid' }
-  if (!response.ok) throw new Error('Email provider unavailable')
+  }
+
+  if (!response.ok) {
+    throw new Error('Email provider unavailable')
+  }
+
   return (await response.json()) as Record<string, unknown>
 }

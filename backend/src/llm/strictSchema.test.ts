@@ -35,6 +35,7 @@ test('optional enums admit null, or the model cannot express "unsure"', () => {
   }) as Json
 
   const n = out.properties.neckline
+
   assert.deepEqual(n.type, ['string', 'null'])
   assert.ok(n.enum.includes(null), 'null must be a legal enum value under constrained decoding')
   assert.ok(n.enum.includes('crew'), 'real values survive')
@@ -70,6 +71,7 @@ test('nested objects inside arrays are converted too', () => {
   }) as Json
 
   const item = out.properties.products.items
+
   assert.equal(item.additionalProperties, false)
   assert.deepEqual(item.required.sort(), ['category', 'index'])
   assert.deepEqual(item.properties.index.type, 'integer', 'index was required, stays plain')
@@ -96,6 +98,7 @@ test('conversion does not mutate the input schema', () => {
     properties: { a: { type: 'string', enum: ['x'] } },
   }
   const snapshot = JSON.stringify(input)
+
   toStrictSchema(input)
   assert.equal(JSON.stringify(input), snapshot)
 })

@@ -31,6 +31,7 @@ function nullable(prop: Json): Json {
   const out: Json = { ...prop }
 
   const t = out.type
+
   if (typeof t === 'string') {
     out.type = t === 'null' ? t : [t, 'null']
   } else if (Array.isArray(t)) {
@@ -42,6 +43,7 @@ function nullable(prop: Json): Json {
   if (Array.isArray(out.enum) && !out.enum.includes(null)) {
     out.enum = [...out.enum, null]
   }
+
   return out
 }
 
@@ -53,13 +55,19 @@ function nullable(prop: Json): Json {
  * for one state and the sanitizers would have to handle both.
  */
 export function toStrictSchema(schema: unknown): unknown {
-  if (Array.isArray(schema)) return schema.map(toStrictSchema)
-  if (!isObject(schema)) return schema
+  if (Array.isArray(schema)) {
+    return schema.map(toStrictSchema)
+  }
+
+  if (!isObject(schema)) {
+    return schema
+  }
 
   const out: Json = { ...schema }
 
   if (out.type === 'array' && out.items) {
     out.items = toStrictSchema(out.items)
+
     return out
   }
 
@@ -71,12 +79,15 @@ export function toStrictSchema(schema: unknown): unknown {
 
     for (const [key, raw] of Object.entries(out.properties)) {
       const child = toStrictSchema(raw)
+
       if (!isObject(child)) {
         props[key] = child
         continue
       }
+
       // Arrays keep empty-array-as-absent; everything else gains a null union.
       const isArrayProp = child.type === 'array'
+
       props[key] = originallyRequired.has(key) || isArrayProp ? child : nullable(child)
     }
 

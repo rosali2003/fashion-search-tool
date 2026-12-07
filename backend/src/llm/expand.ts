@@ -70,6 +70,7 @@ function schema(): Record<string, unknown> {
     type: 'array',
     items: { type: 'string', enum: [...values] },
   })
+
   return {
     type: 'object',
     properties: {
@@ -122,6 +123,7 @@ export function sanitize(raw: RawExpansion): Expansion {
     : []
 
   const attributes: Record<string, string | string[]> = {}
+
   for (const f of [
     'category',
     'subcategory',
@@ -132,19 +134,30 @@ export function sanitize(raw: RawExpansion): Expansion {
     'pattern',
   ] as const) {
     const v = coerce(f, raw[f])
-    if (v) attributes[f] = v
+
+    if (v) {
+      attributes[f] = v
+    }
   }
+
   for (const f of ['details', 'occasion', 'colors', 'fabric'] as const) {
     const v = coerceMany(f, raw[f])
-    if (v.length) attributes[f] = v
+
+    if (v.length) {
+      attributes[f] = v
+    }
   }
+
   // `fibers` has no vocab entry under that key; validate against FIBER directly.
   if (Array.isArray(raw.fibers)) {
     const fibers = raw.fibers
       .filter((x): x is string => typeof x === 'string')
       .map((x) => x.toLowerCase().trim())
       .filter((x) => (FIBER as readonly string[]).includes(x))
-    if (fibers.length) attributes.fibers = [...new Set(fibers)]
+
+    if (fibers.length) {
+      attributes.fibers = [...new Set(fibers)]
+    }
   }
 
   const negatedTerms = Array.isArray(raw.negatedTerms)
@@ -166,6 +179,7 @@ export function sanitize(raw: RawExpansion): Expansion {
 /** Flatten an expansion into the text passed to the discounted BM25 clause group. */
 export function expansionToText(e: Expansion): string {
   const attrTerms = Object.values(e.attributes).flatMap((v) => (Array.isArray(v) ? v : [v]))
+
   // Attribute values go through the same synonym map used at ingest, so the
   // query and the documents meet in the same vocabulary.
   return [...new Set([...e.terms, ...expandAll(attrTerms).split(' ')])].join(' ').trim()
@@ -182,10 +196,17 @@ export function expansionToText(e: Expansion): string {
 export function expandLexically(query: string): Expansion {
   const q = query.toLowerCase()
   const terms = new Set<string>()
+
   for (const [canonical, forms] of Object.entries(SYNONYMS)) {
     const hit = forms.some((f) => q.includes(f)) || q.includes(canonical.replace(/-/g, ' '))
-    if (hit) for (const f of forms) terms.add(f)
+
+    if (hit) {
+      for (const f of forms) {
+        terms.add(f)
+      }
+    }
   }
+
   return { ...emptyExpansion(), terms: [...terms].slice(0, 40) }
 }
 
@@ -200,12 +221,17 @@ async function fromCache(key: string): Promise<Expansion | null> {
     .select('expansion')
     .where('query_hash', '=', key)
     .executeTakeFirst()
-  if (!row) return null
+
+  if (!row) {
+    return null
+  }
+
   await db
     .updateTable('expansion_cache')
     .set((eb) => ({ hits: eb('hits', '+', 1) }))
     .where('query_hash', '=', key)
     .execute()
+
   return row.expansion as unknown as Expansion
 }
 
@@ -238,7 +264,10 @@ export async function expandQuery(
   const key = cacheKey(query)
 
   const cached = await fromCache(key).catch(() => null)
-  if (cached) return { value: cached, degraded: null }
+
+  if (cached) {
+    return { value: cached, degraded: null }
+  }
 
   if (opts.offline || !llmAvailable()) {
     return {
@@ -262,9 +291,12 @@ export async function expandQuery(
         schema: schema(),
         maxTokens: 2000,
       })
+
       opts.usage?.(usage)
       const e = sanitize(result)
+
       await toCache(key, query, e).catch(() => undefined)
+
       return e
     },
     // On failure fall back to lexical rather than to nothing.

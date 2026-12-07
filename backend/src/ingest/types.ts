@@ -42,6 +42,7 @@ export function validateScraped(raw: unknown, where: string): ScrapedProduct {
   if (typeof raw !== 'object' || raw === null) {
     throw new ScrapeShapeError(`${where}: not an object`)
   }
+
   const p = raw as Record<string, unknown>
 
   for (const key of ['brand', 'name', 'product_url'] as const) {
@@ -49,20 +50,25 @@ export function validateScraped(raw: unknown, where: string): ScrapedProduct {
       throw new ScrapeShapeError(`${where}: missing required string "${key}"`)
     }
   }
+
   for (const key of ['description', 'material'] as const) {
     if (p[key] !== null && typeof p[key] !== 'string') {
       throw new ScrapeShapeError(`${where}: "${key}" must be string or null`)
     }
   }
+
   if (p.price_cents !== null && typeof p.price_cents !== 'number') {
     throw new ScrapeShapeError(`${where}: "price_cents" must be number or null`)
   }
+
   if (!isStringArray(p.image_urls)) {
     throw new ScrapeShapeError(`${where}: "image_urls" must be string[]`)
   }
+
   if (!isStringArray(p.local_image_paths)) {
     throw new ScrapeShapeError(`${where}: "local_image_paths" must be string[]`)
   }
+
   if (typeof p.scraped_at !== 'string') {
     throw new ScrapeShapeError(`${where}: "scraped_at" must be a string`)
   }

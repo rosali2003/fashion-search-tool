@@ -34,6 +34,7 @@ export class Timeout extends Error {
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Timeout(ms)), ms)
+
     p.then(
       (v) => {
         clearTimeout(timer)
@@ -72,17 +73,21 @@ export async function withFallback<T>(
 
   try {
     const value = await withTimeout(fn(), timeoutMs)
+
     recordSuccess(stage)
+
     return { value, degraded: null }
   } catch (err) {
     recordFailure(stage, err)
     const isTimeout = err instanceof Timeout
     const detail = err instanceof Error ? err.message : String(err)
+
     // Logged as structured JSON so a rise in degradation is visible in the same
     // stream as the request log, rather than only as slower results.
     console.warn(
       JSON.stringify({ level: 'warn', stage, degraded: isTimeout ? 'timeout' : 'error', detail }),
     )
+
     return {
       value: fallback,
       degraded: { stage, reason: isTimeout ? 'timeout' : 'error', detail },

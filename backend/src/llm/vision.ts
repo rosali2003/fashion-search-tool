@@ -84,6 +84,7 @@ function schema(): Record<string, unknown> {
     type: 'array',
     items: { type: 'string', enum: [...values] },
   })
+
   return {
     type: 'object',
     properties: {
@@ -156,16 +157,23 @@ export function sanitizeVision(raw: unknown): { result: VisionResult; dropped: n
 
   const single = (field: Parameters<typeof coerce>[0], key: string) => {
     const v = coerce(field, r[key])
-    if (r[key] != null && v === null) dropped++
+
+    if (r[key] != null && v === null) {
+      dropped++
+    }
+
     return v
   }
+
   const multi = (field: Parameters<typeof coerceMany>[0], key: string) => {
     const v = coerceMany(field, r[key])
+
     // Count only values that failed the vocabulary, not ones removed by
     // de-duplication — coerceMany dedupes, and an earlier version counted a
     // repeated VALID value as a dropped one, inflating the metric.
     if (Array.isArray(r[key])) {
       const seen = new Set(v)
+
       dropped += (r[key] as unknown[]).filter(
         (x) =>
           typeof x !== 'string' ||
@@ -177,6 +185,7 @@ export function sanitizeVision(raw: unknown): { result: VisionResult; dropped: n
           ),
       ).length
     }
+
     return v
   }
 
@@ -229,9 +238,16 @@ export function imageBlocks(hashes: string[]): ImageInput[] {
 
   for (const hash of hashes.slice(0, MAX_IMAGES_PER_PRODUCT)) {
     const file = resolveStored(hash)
-    if (!file) continue
+
+    if (!file) {
+      continue
+    }
+
     const mediaType = MEDIA_TYPES[path.extname(file).toLowerCase()]
-    if (!mediaType) continue
+
+    if (!mediaType) {
+      continue
+    }
 
     // NOTE: images are sent at full resolution. Both providers downscale on
     // their side (Anthropic caps the long edge at 1568px; OpenAI tiles from a
@@ -241,6 +257,7 @@ export function imageBlocks(hashes: string[]): ImageInput[] {
     // quality-tier heuristic and may not survive the smaller size.
     blocks.push({ mediaType, base64: readFileSync(file).toString('base64') })
   }
+
   return blocks
 }
 
@@ -261,10 +278,13 @@ export async function extractVision(
   input: VisionInput,
 ): Promise<{ result: VisionResult; usage: Usage; dropped: number; images: number } | null> {
   const images = imageBlocks(input.imageHashes)
+
   // Six Gap products currently have no image at all, because two products named
   // "CloseKnit Jersey T-Shirt" collide on slugify(name) and overwrite each
   // other's folder. Skip and count them rather than failing the run.
-  if (images.length === 0) return null
+  if (images.length === 0) {
+    return null
+  }
 
   const context = [
     `Product: ${input.brand} · ${input.name}`,
@@ -290,5 +310,6 @@ export async function extractVision(
   })
 
   const { result: clean, dropped } = sanitizeVision(result)
+
   return { result: clean, usage, dropped, images: images.length }
 }

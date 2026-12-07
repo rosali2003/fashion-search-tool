@@ -19,6 +19,7 @@ test('a trailing literal "null" written into the reason string is stripped', () 
 test('the word "null" is left alone anywhere but the end', () => {
   // Guards against an over-eager regex eating real copy.
   const r = one('null print on a cotton poplin shirt')
+
   assert.equal(r.reason, 'null print on a cotton poplin shirt')
 })
 
@@ -42,6 +43,7 @@ test('generic reasons are still dropped', () => {
 
 test('long reasons are truncated to the 90-character contract', () => {
   const r = one('x'.repeat(200))
+
   assert.ok(r.reason !== null && r.reason.length <= 90)
 })
 
@@ -57,6 +59,7 @@ test('out-of-range and duplicate indices are discarded', () => {
     },
     5,
   )
+
   assert.equal(out.length, 1)
   assert.equal(out[0].index, 0)
 })

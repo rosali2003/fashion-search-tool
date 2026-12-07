@@ -43,11 +43,14 @@ async function list(): Promise<void> {
 
   const fmt = (d: Date | string | null) =>
     d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '—'
+
   console.error(
     `${'brand'.padEnd(12)} ${'every'.padEnd(10)} ${'last scraped'.padEnd(17)} ${'next due'.padEnd(17)} state`,
   )
+
   for (const r of rows) {
     const state = !r.enabled ? 'disabled' : r.due ? 'DUE' : 'ok'
+
     console.error(
       `${r.slug.padEnd(12)} ${r.refresh_frequency.padEnd(10)} ${fmt(r.last_scraped_at).padEnd(17)} ${fmt(r.next_due).padEnd(17)} ${state.padEnd(8)}` +
         (r.notes ? `  ${r.notes}` : ''),
@@ -62,39 +65,62 @@ async function due(): Promise<void> {
     .where(dueCondition)
     .orderBy('slug')
     .execute()
-  for (const r of rows) console.log(r.slug)
+
+  for (const r of rows) {
+    console.log(r.slug)
+  }
 }
 
 async function set(slug: string | undefined, interval: string | undefined): Promise<void> {
-  if (!slug || !interval) throw new Error("usage: brands set <slug> '<interval>'")
+  if (!slug || !interval) {
+    throw new Error("usage: brands set <slug> '<interval>'")
+  }
+
   const res = await db
     .updateTable('brands')
     .set({ refresh_frequency: interval })
     .where('slug', '=', slug)
     .executeTakeFirst()
-  if (Number(res.numUpdatedRows) === 0) throw new Error(`no brand '${slug}'`)
+
+  if (Number(res.numUpdatedRows) === 0) {
+    throw new Error(`no brand '${slug}'`)
+  }
+
   console.error(`${slug}: refresh_frequency = ${interval}`)
 }
 
 async function toggle(slug: string | undefined, enabled: boolean): Promise<void> {
-  if (!slug) throw new Error(`usage: brands ${enabled ? 'enable' : 'disable'} <slug>`)
+  if (!slug) {
+    throw new Error(`usage: brands ${enabled ? 'enable' : 'disable'} <slug>`)
+  }
+
   const res = await db
     .updateTable('brands')
     .set({ enabled })
     .where('slug', '=', slug)
     .executeTakeFirst()
-  if (Number(res.numUpdatedRows) === 0) throw new Error(`no brand '${slug}'`)
+
+  if (Number(res.numUpdatedRows) === 0) {
+    throw new Error(`no brand '${slug}'`)
+  }
+
   console.error(`${slug}: ${enabled ? 'enabled' : 'disabled'}`)
 }
 
 const [cmd, ...rest] = process.argv.slice(2)
+
 try {
-  if (cmd === 'list') await list()
-  else if (cmd === 'due') await due()
-  else if (cmd === 'set') await set(rest[0], rest[1])
-  else if (cmd === 'enable') await toggle(rest[0], true)
-  else if (cmd === 'disable') await toggle(rest[0], false)
-  else {
+  if (cmd === 'list') {
+    await list()
+  } else if (cmd === 'due') {
+    await due()
+  } else if (cmd === 'set') {
+    await set(rest[0], rest[1])
+  } else if (cmd === 'enable') {
+    await toggle(rest[0], true)
+  } else if (cmd === 'disable') {
+    await toggle(rest[0], false)
+  } else {
     console.error(
       'usage: brands list | due | set <slug> <interval> | enable <slug> | disable <slug>',
     )

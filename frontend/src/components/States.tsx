@@ -77,7 +77,9 @@ export function EmptyState({
  * broken one, and being explicit makes both demoing and debugging honest.
  */
 export function DegradedBanner({ degraded }: { degraded: string[] }) {
-  if (degraded.length === 0) return null
+  if (degraded.length === 0) {
+    return null
+  }
 
   const rerank = degraded.includes('rerank')
   const expansion = degraded.includes('expansion')

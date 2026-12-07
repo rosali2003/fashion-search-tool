@@ -153,7 +153,11 @@ const JUNK_PATTERNS = [
 
 function stripJunk(s: string): string {
   let out = s
-  for (const p of JUNK_PATTERNS) out = out.replace(p, ' ')
+
+  for (const p of JUNK_PATTERNS) {
+    out = out.replace(p, ' ')
+  }
+
   return out.replace(/\s+/g, ' ').trim()
 }
 
@@ -176,9 +180,16 @@ function countPercentages(s: string): number {
  * from it, and `clean` is re-rendered short from whatever was found.
  */
 function looksLikeProse(s: string): boolean {
-  if (countPercentages(s) >= 2) return false
+  if (countPercentages(s) >= 2) {
+    return false
+  }
+
   const words = s.trim().split(/\s+/)
-  if (words.length <= 12) return false
+
+  if (words.length <= 12) {
+    return false
+  }
+
   // Sentence-like: a verb phrase or an article early on.
   return /\b(this|it|the|a|an|is|are|has|with|features|made)\b/i.test(s)
 }
@@ -191,37 +202,62 @@ function canonicalFiber(
     .replace(/[™®]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+
   s = s.replace(/^(?:and|&)\s+/, '')
   const recycled = /\brecycled\b/.test(s)
   const organic = /\borganic\b/.test(s)
 
-  if (FIBER_ALIASES[s]) return { fiber: FIBER_ALIASES[s], recycled, organic }
+  if (FIBER_ALIASES[s]) {
+    return { fiber: FIBER_ALIASES[s], recycled, organic }
+  }
 
   // Strip qualifiers and retry, so "recycled polyester fiber" resolves.
   const stripped = s
     .replace(/\b(recycled|organic|uses|fiber|fibre|certified|premium|soft|brushed)\b/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-  if (FIBER_ALIASES[stripped]) return { fiber: FIBER_ALIASES[stripped], recycled, organic }
+
+  if (FIBER_ALIASES[stripped]) {
+    return { fiber: FIBER_ALIASES[stripped], recycled, organic }
+  }
 
   // Last resort: a known fibre appearing as a token inside a longer phrase.
   for (const [alias, canon] of Object.entries(FIBER_ALIASES)) {
-    if (alias.includes(' ')) continue
-    if (new RegExp(`\\b${alias}\\b`).test(stripped)) return { fiber: canon, recycled, organic }
+    if (alias.includes(' ')) {
+      continue
+    }
+
+    if (new RegExp(`\\b${alias}\\b`).test(stripped)) {
+      return { fiber: canon, recycled, organic }
+    }
   }
+
   return null
 }
 
 function canonicalFabric(raw: string): string | null {
   const s = raw.toLowerCase().replace(/\s+/g, ' ').trim()
-  if (FABRIC_ALIASES[s]) return FABRIC_ALIASES[s]
-  if (FABRIC_SET.has(s)) return s
+
+  if (FABRIC_ALIASES[s]) {
+    return FABRIC_ALIASES[s]
+  }
+
+  if (FABRIC_SET.has(s)) {
+    return s
+  }
+
   for (const [alias, canon] of Object.entries(FABRIC_ALIASES)) {
-    if (new RegExp(`\\b${alias}\\b`).test(s)) return canon
+    if (new RegExp(`\\b${alias}\\b`).test(s)) {
+      return canon
+    }
   }
+
   for (const f of FABRIC_SET) {
-    if (new RegExp(`\\b${f}\\b`).test(s)) return f
+    if (new RegExp(`\\b${f}\\b`).test(s)) {
+      return f
+    }
   }
+
   return null
 }
 
@@ -231,10 +267,15 @@ function extractColorMarkers(s: string): { text: string; colors: string[] } {
   const text = s.replace(/\[([^\]]+)\]/g, (_m, inner: string) => {
     for (const part of inner.split(',')) {
       const cleaned = part.replace(/\d+/g, '').trim().toLowerCase()
-      if (cleaned && !/other colors?/i.test(cleaned)) colors.push(cleaned)
+
+      if (cleaned && !/other colors?/i.test(cleaned)) {
+        colors.push(cleaned)
+      }
     }
+
     return ' | ' // a component boundary, so later variants don't merge
   })
+
   return { text, colors: [...new Set(colors)] }
 }
 
@@ -261,23 +302,33 @@ function splitComponents(s: string): { component: string; text: string }[] {
 
   const marks: { label: string; at: number; len: number }[] = []
   let m: RegExpExecArray | null
+
   while ((m = re.exec(firstVariant)) !== null) {
     marks.push({ label: m[1].toLowerCase(), at: m.index, len: m[0].length })
   }
 
-  if (marks.length === 0) return [{ component: 'main', text: firstVariant }]
+  if (marks.length === 0) {
+    return [{ component: 'main', text: firstVariant }]
+  }
 
   const out: { component: string; text: string }[] = []
+
   if (marks[0].at > 0) {
     const pre = firstVariant.slice(0, marks[0].at).trim()
-    if (pre) out.push({ component: 'main', text: pre })
+
+    if (pre) {
+      out.push({ component: 'main', text: pre })
+    }
   }
+
   marks.forEach((mark, i) => {
     const end = i + 1 < marks.length ? marks[i + 1].at : firstVariant.length
     const body = firstVariant.slice(mark.at + mark.len, end)
     const isMain = /^(shell|body|main|outer)$/.test(mark.label)
+
     out.push({ component: isMain ? 'main' : mark.label, text: body })
   })
+
   return out
 }
 
@@ -299,19 +350,35 @@ function parseComponent(text: string, component: string): FiberEntry[] {
 
   const push = (rawName: string, pct: number | null) => {
     const hit = canonicalFiber(rawName)
-    if (!hit) return
+
+    if (!hit) {
+      return
+    }
+
     const key = `${hit.fiber}:${component}`
-    if (seen.has(key)) return
+
+    if (seen.has(key)) {
+      return
+    }
+
     seen.add(key)
     const entry: FiberEntry = { fiber: hit.fiber, pct, component }
-    if (hit.recycled) entry.recycled = true
-    if (hit.organic) entry.organic = true
+
+    if (hit.recycled) {
+      entry.recycled = true
+    }
+
+    if (hit.organic) {
+      entry.organic = true
+    }
+
     out.push(entry)
   }
 
   // Shape 1: "96% Cotton"
   PCT_FIRST.lastIndex = 0
   let m: RegExpExecArray | null
+
   while ((m = PCT_FIRST.exec(text)) !== null) {
     push(m[2], Number.parseFloat(m[1]))
   }
@@ -320,6 +387,7 @@ function parseComponent(text: string, component: string): FiberEntry[] {
   // never read in both directions.
   if (out.length === 0) {
     PCT_LAST.lastIndex = 0
+
     while ((m = PCT_LAST.exec(text)) !== null) {
       push(m[1], Number.parseFloat(m[2]))
     }
@@ -330,9 +398,13 @@ function parseComponent(text: string, component: string): FiberEntry[] {
   // in prose would become a fibre claim.
   if (out.length === 0) {
     const bare = stripJunk(text).replace(/[.,;]/g, '').trim()
+
     if (bare && bare.split(/\s+/).length <= 3 && !FABRIC_SET.has(bare.toLowerCase())) {
       const hit = canonicalFiber(bare)
-      if (hit) push(bare, 100)
+
+      if (hit) {
+        push(bare, 100)
+      }
     }
   }
 
@@ -351,7 +423,10 @@ export function parseMaterial(raw: string | null | undefined): ParsedMaterial {
     clean: null,
     prose: null,
   }
-  if (!raw || !raw.trim()) return empty
+
+  if (!raw || !raw.trim()) {
+    return empty
+  }
 
   const input = raw.replace(/\s+/g, ' ').trim()
 
@@ -380,33 +455,48 @@ export function parseMaterial(raw: string | null | undefined): ParsedMaterial {
   // than appended — otherwise the main component's percentages sum past 100 and
   // naturalRatio is computed over a double-counted total.
   const seenPairs = new Set<string>()
+
   for (const { component, text } of splitComponents(cleanedInput)) {
     for (const entry of parseComponent(text, component)) {
       const key = `${entry.fiber}:${entry.component}`
-      if (seenPairs.has(key)) continue
+
+      if (seenPairs.has(key)) {
+        continue
+      }
+
       seenPairs.add(key)
       fibers.push(entry)
     }
+
     const fab = canonicalFabric(text)
-    if (fab) fabric.add(fab)
+
+    if (fab) {
+      fabric.add(fab)
+    }
   }
 
   // Non-textile materials (Rihoas jewellery) register as 'other'.
   const lower = cleanedInput.toLowerCase()
   let nonTextile = false
+
   for (const nt of NON_TEXTILE) {
     if (new RegExp(`\\b${nt}\\b`).test(lower)) {
       nonTextile = true
+
       if (!fibers.some((f) => f.fiber === 'other')) {
         fibers.push({ fiber: 'other', pct: null, component: 'main' })
       }
+
       break
     }
   }
 
   if (recycledClaim) {
     const poly = fibers.find((f) => f.fiber === 'polyester')
-    if (poly) poly.recycled = true
+
+    if (poly) {
+      poly.recycled = true
+    }
   }
 
   const main = fibers.filter((f) => f.component === 'main' && f.pct !== null)
@@ -414,8 +504,10 @@ export function parseMaterial(raw: string | null | undefined): ParsedMaterial {
   const incomplete = main.length > 0 && mainTotal < 90
 
   let naturalRatio: number | null = null
+
   if (main.length > 0 && mainTotal > 0 && !incomplete) {
     const nat = main.filter((f) => NATURAL_SET.has(f.fiber)).reduce((s, f) => s + (f.pct ?? 0), 0)
+
     naturalRatio = Math.round((nat / mainTotal) * 1000) / 1000
   } else if (nonTextile && main.length === 0) {
     naturalRatio = null

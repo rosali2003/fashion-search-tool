@@ -211,8 +211,15 @@ export interface RuleMatch {
 
 const has = (geo: Geometry, key: GeometryKey, values: string[]): boolean => {
   const v = geo[key]
-  if (v == null) return false
-  if (Array.isArray(v)) return v.some((x) => values.includes(x))
+
+  if (v == null) {
+    return false
+  }
+
+  if (Array.isArray(v)) {
+    return v.some((x) => values.includes(x))
+  }
+
   return values.includes(v)
 }
 
@@ -239,7 +246,10 @@ export function stylingFit(
   geo: Geometry,
 ): { score: number; matches: RuleMatch[] } {
   const applicable = rulesFor(profile)
-  if (applicable.length === 0) return { score: 0.5, matches: [] }
+
+  if (applicable.length === 0) {
+    return { score: 0.5, matches: [] }
+  }
 
   const matches: RuleMatch[] = []
   let sum = 0
@@ -250,27 +260,39 @@ export function stylingFit(
     let misses = 0
 
     for (const [key, values] of Object.entries(rule.prefer ?? {})) {
-      if (has(geo, key as GeometryKey, values as string[])) hits++
+      if (has(geo, key as GeometryKey, values as string[])) {
+        hits++
+      }
     }
+
     for (const [key, values] of Object.entries(rule.avoid ?? {})) {
-      if (has(geo, key as GeometryKey, values as string[])) misses++
+      if (has(geo, key as GeometryKey, values as string[])) {
+        misses++
+      }
     }
 
     // No geometry spoke to this rule at all: contributes nothing rather than
     // counting as a miss, so products awaiting vision extraction are not punished.
-    if (hits === 0 && misses === 0) continue
+    if (hits === 0 && misses === 0) {
+      continue
+    }
 
     const score = (hits - misses) / Math.max(1, hits + misses)
+
     matches.push({ rule, score })
     sum += score
     counted++
   }
 
-  if (counted === 0) return { score: 0.5, matches: [] }
+  if (counted === 0) {
+    return { score: 0.5, matches: [] }
+  }
 
   // Map mean rule score from -1..1 onto 0..1.
   const mean = sum / counted
+
   matches.sort((a, b) => b.score - a.score)
+
   return { score: (mean + 1) / 2, matches }
 }
 
@@ -286,8 +308,15 @@ export function guidanceFor(profile: BodyProfile): string[] {
       .slice(0, 4)
       .join(', ')
     const parts = [r.because]
-    if (prefer) parts.push(`prefer: ${prefer}`)
-    if (avoid) parts.push(`avoid: ${avoid}`)
+
+    if (prefer) {
+      parts.push(`prefer: ${prefer}`)
+    }
+
+    if (avoid) {
+      parts.push(`avoid: ${avoid}`)
+    }
+
     return parts.join(' — ')
   })
 }
@@ -295,5 +324,6 @@ export function guidanceFor(profile: BodyProfile): string[] {
 /** The best positive rule for a garment, for the user-facing reason line. */
 export function bestReason(matches: RuleMatch[]): string | null {
   const top = matches.find((m) => m.score > 0)
+
   return top ? top.rule.because : null
 }

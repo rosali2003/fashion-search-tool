@@ -381,23 +381,39 @@ export type VocabField = keyof typeof VOCAB
  * breaks both the styling rules and the eval's coverage assertions.
  */
 export function coerce(field: VocabField, value: unknown): string | null {
-  if (typeof value !== 'string') return null
+  if (typeof value !== 'string') {
+    return null
+  }
+
   const needle = value
     .trim()
     .toLowerCase()
     .replace(/[\s_]+/g, '-')
-  if (!needle) return null
+
+  if (!needle) {
+    return null
+  }
+
   const allowed = VOCAB[field] as readonly string[]
+
   return allowed.includes(needle) ? needle : null
 }
 
 /** Coerce an array-valued facet, dropping unknowns and de-duplicating. */
 export function coerceMany(field: VocabField, values: unknown): string[] {
-  if (!Array.isArray(values)) return []
+  if (!Array.isArray(values)) {
+    return []
+  }
+
   const out = new Set<string>()
+
   for (const v of values) {
     const hit = coerce(field, v)
-    if (hit) out.add(hit)
+
+    if (hit) {
+      out.add(hit)
+    }
   }
+
   return [...out]
 }

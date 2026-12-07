@@ -16,12 +16,17 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const OUT = join(HERE, 'components')
+
 mkdirSync(OUT, { recursive: true })
 
 /** Product shots, inlined so a preview never depends on a running backend. */
 const IMG_DIR = process.env.IMG_DIR
+
 const img = (id) => {
-  if (!IMG_DIR) return ''
+  if (!IMG_DIR) {
+    return ''
+  }
+
   try {
     return `data:image/jpeg;base64,${readFileSync(join(IMG_DIR, `${id}.jpg`)).toString('base64')}`
   } catch {
@@ -624,10 +629,13 @@ files['profile/compare.html'] = page({
 })
 
 let n = 0
+
 for (const [path, html] of Object.entries(files)) {
   const full = join(OUT, path)
+
   mkdirSync(dirname(full), { recursive: true })
   writeFileSync(full, html)
   n++
 }
+
 console.log(`wrote ${n} previews to ${OUT}`)

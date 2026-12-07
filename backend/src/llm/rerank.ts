@@ -108,15 +108,25 @@ interface RawRerank {
  * throw at the array access.
  */
 export function sanitizeRerank(raw: RawRerank, candidateCount: number): RerankedItem[] {
-  if (!Array.isArray(raw.results)) return []
+  if (!Array.isArray(raw.results)) {
+    return []
+  }
+
   const seen = new Set<number>()
   const out: RerankedItem[] = []
 
   for (const r of raw.results) {
-    if (typeof r !== 'object' || r === null) continue
+    if (typeof r !== 'object' || r === null) {
+      continue
+    }
+
     const rec = r as Record<string, unknown>
     const index = typeof rec.index === 'number' ? Math.trunc(rec.index) : -1
-    if (index < 0 || index >= candidateCount || seen.has(index)) continue
+
+    if (index < 0 || index >= candidateCount || seen.has(index)) {
+      continue
+    }
+
     seen.add(index)
 
     let reason: string | null = typeof rec.reason === 'string' ? rec.reason.trim() : null
@@ -133,18 +143,27 @@ export function sanitizeRerank(raw: RawRerank, candidateCount: number): Reranked
     // `|| null` matters: stripping "null" from a reason that was *only* that word
     // leaves "", which is falsy and so slips past the generic-reason filter below
     // to render as an empty annotation line.
-    if (reason) reason = reason.replace(/[,;:\s]*\bnull\b\.?$/i, '').trim() || null
+    if (reason) {
+      reason = reason.replace(/[,;:\s]*\bnull\b\.?$/i, '').trim() || null
+    }
 
     // Drop generic reasons. A vacuous explanation is worse than none: it looks
     // like the system understood something when it did not.
     if (reason && (reason.length < 8 || /^(good|great|nice|perfect|strong)\b/i.test(reason))) {
       reason = null
     }
-    if (reason && reason.length > 90) reason = `${reason.slice(0, 87)}...`
+
+    if (reason && reason.length > 90) {
+      reason = `${reason.slice(0, 87)}...`
+    }
 
     out.push({ index, reason })
-    if (out.length >= 10) break
+
+    if (out.length >= 10) {
+      break
+    }
   }
+
   return out
 }
 
@@ -182,7 +201,9 @@ export async function rerank(
     .slice(0, 10)
     .map((_, i) => ({ index: i, reason: null }))
 
-  if (candidates.length === 0) return { value: [], degraded: null }
+  if (candidates.length === 0) {
+    return { value: [], degraded: null }
+  }
 
   if (!llmAvailable()) {
     return {
@@ -215,8 +236,10 @@ export async function rerank(
         maxTokens: 4000,
         model: modelForStage('rerank'),
       })
+
       opts.usage?.(usage)
       const items = sanitizeRerank(result, candidates.length)
+
       // An empty or unusably short ordering is a failure, not a valid answer.
       return items.length === 0 ? identity : items
     },

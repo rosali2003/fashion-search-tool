@@ -396,23 +396,30 @@ async function main(): Promise<void> {
     .execute()
 
   const byName = new Map<string, string[]>()
+
   for (const r of rows) {
     const key = r.name.toLowerCase()
+
     byName.set(key, [...(byName.get(key) ?? []), r.product_url])
   }
 
   const problems: string[] = []
+
   const resolve = (name: string, caseId: string): string | null => {
     const urls = byName.get(name.toLowerCase())
+
     if (!urls || urls.length === 0) {
       problems.push(`${caseId}: no product named "${name}"`)
+
       return null
     }
+
     if (urls.length > 1) {
       // Colourways of one style share a name (three Gap CloseKnit T-shirts).
       // Taking the first is fine for a judgment, but say so out loud.
       console.warn(`  note  ${caseId}: "${name}" matches ${urls.length} products; using the first`)
     }
+
     return urls[0]
   }
 
@@ -420,14 +427,19 @@ async function main(): Promise<void> {
     const judgments = c.judgments
       .map(([name, grade]) => {
         const url = resolve(name, c.id)
+
         return url ? { url, grade, name } : null
       })
       .filter((j): j is { url: string; grade: Grade; name: string } => j !== null)
 
     let gate: { url: string; k: number } | undefined
+
     if (c.gate) {
       const url = resolve(c.gate.name, c.id)
-      if (url) gate = { url, k: c.gate.k }
+
+      if (url) {
+        gate = { url, k: c.gate.k }
+      }
     }
 
     return {
@@ -443,21 +455,30 @@ async function main(): Promise<void> {
 
   if (problems.length > 0) {
     console.error('\nUnresolved product names — fix these before committing:')
-    for (const p of problems) console.error(`  ${p}`)
+
+    for (const p of problems) {
+      console.error(`  ${p}`)
+    }
+
     process.exitCode = 1
+
     return
   }
 
   const dir = path.join(REPO_ROOT, 'backend/evals/golden')
+
   mkdirSync(dir, { recursive: true })
   const file = path.join(dir, 'queries.json')
+
   writeFileSync(file, `${JSON.stringify(out, null, 2)}\n`)
 
   const bySlice = out.reduce<Record<string, number>>((a, c) => {
     a[c.slice] = (a[c.slice] ?? 0) + 1
+
     return a
   }, {})
   const judged = out.reduce((n, c) => n + c.judgments.length, 0)
+
   console.log(
     `\nwrote ${out.length} cases, ${judged} judgments -> ${path.relative(REPO_ROOT, file)}`,
   )

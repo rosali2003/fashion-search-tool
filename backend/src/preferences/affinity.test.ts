@@ -89,9 +89,11 @@ test('preference cannot lift a bottom-of-window result to the top', () => {
   const cands = Array.from({ length: 10 }, (_, i) =>
     candidate({ id: i + 1, brand: 'gap', natural_ratio: 0.0, primary_fiber: 'polyester' }),
   )
+
   cands[9] = candidate({ id: 10, brand: 'uniqlo', natural_ratio: 1.0, primary_fiber: 'cotton' })
 
   const ranked = order(cands, prefs())
+
   assert.notEqual(ranked[0], 10, 'the last candidate must not become first')
   assert.ok(ranked.indexOf(10) < 9, 'but it should climb from last place')
 })
@@ -102,6 +104,7 @@ test('identical candidates keep retrieval order exactly', () => {
   const cands = Array.from({ length: 5 }, (_, i) =>
     candidate({ id: i + 1, brand: 'gap', natural_ratio: 0.5, primary_fiber: 'cotton' }),
   )
+
   assert.deepEqual(order(cands, prefs()), [1, 2, 3, 4, 5])
 })
 
@@ -111,6 +114,7 @@ test('unknown natural_ratio is neutral, not treated as synthetic', () => {
   const unknown = candidate({ id: 1, brand: 'gap', natural_ratio: null })
   const synthetic = candidate({ id: 2, brand: 'gap', natural_ratio: 0 })
   const scored = scoreForUser([unknown, synthetic], prefs(), () => 1)
+
   assert.ok(
     scored[0].affinity > scored[1].affinity,
     'unknown must not be penalised as hard as known-synthetic',
@@ -123,10 +127,12 @@ test('a petite profile promotes a high-rise garment', () => {
     candidate({ id: 2, brand: 'gap', rise: 'high-rise', natural_ratio: 1 }),
   ]
   const ranked = order(cands, prefs({ body: { body_type: 'petite' } }))
+
   assert.deepEqual(ranked, [2, 1])
 
   const scored = scoreForUser(cands, prefs({ body: { body_type: 'petite' } }), () => 1)
   const high = scored.find((s) => s.candidate.id === 2)
+
   assert.match(high?.stylingReason ?? '', /leg line/, 'the reason is shown to the user')
 })
 
@@ -136,6 +142,7 @@ test('excluded brands are not handled here', () => {
   // retrieved and then down-weighted.
   const cands = [candidate({ id: 1, brand: 'rihoas' })]
   const scored = scoreForUser(cands, prefs({ excludedBrands: ['rihoas'] }), () => 1)
+
   assert.equal(scored.length, 1, 'affinity scoring does not filter')
 })
 
@@ -144,6 +151,7 @@ test('an anonymous user gets pure relevance order', () => {
     candidate({ id: 1, brand: 'rihoas', natural_ratio: 0 }),
     candidate({ id: 2, brand: 'uniqlo', natural_ratio: 1 }),
   ]
+
   assert.deepEqual(order(cands, null), [1, 2])
 })
 
@@ -164,10 +172,12 @@ test('REGRESSION: a full 60-candidate window must not zero out relevance', () =>
   const scored = scoreForUser(cands, prefs(), (_c, i) => 1 - i / 60)
 
   const last = scored[scored.length - 1]
+
   assert.ok(last.finalScore > 0, 'the last candidate must retain some relevance')
 
   // Every position must be distinguishable by relevance, not collapsed to a tie.
   const tailScores = scored.slice(10).map((s) => s.finalScore)
+
   assert.ok(
     new Set(tailScores.map((v) => v.toFixed(6))).size > 1,
     'candidates past rank 10 must not all share one relevance value',
@@ -180,9 +190,11 @@ test('relevance still dominates preference across a wide window', () => {
   const cands = Array.from({ length: 60 }, (_, i) =>
     candidate({ id: i + 1, brand: 'gap', natural_ratio: 0, primary_fiber: 'polyester' }),
   )
+
   cands[59] = candidate({ id: 60, brand: 'uniqlo', natural_ratio: 1, primary_fiber: 'cotton' })
 
   const ranked = order(cands, prefs())
+
   assert.notEqual(ranked[0], 60, 'the last candidate must not become first')
   assert.ok(ranked.indexOf(60) < 59, 'but it should climb')
 })

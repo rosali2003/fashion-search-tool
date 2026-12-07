@@ -65,9 +65,11 @@ async function walk(dir: string): Promise<string[]> {
   const files = await Promise.all(
     entries.map((e) => {
       const full = path.join(dir, e.name)
+
       return e.isDirectory() ? walk(full) : Promise.resolve([full])
     }),
   )
+
   return files.flat()
 }
 
@@ -84,11 +86,14 @@ async function plan(files: string[]): Promise<{ uploads: Upload[]; skipped: stri
   for (const file of files) {
     const ext = path.extname(file).toLowerCase()
     const contentType = MIME[ext]
+
     if (!contentType) {
       skipped.push(path.basename(file))
       continue
     }
+
     const { size } = await stat(file)
+
     uploads.push({
       file,
       key: path.basename(file, path.extname(file)),
@@ -112,7 +117,13 @@ async function existingKeys(s3: S3Client, bucket: string): Promise<Set<string>> 
     const page = await s3.send(
       new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: token }),
     )
-    for (const obj of page.Contents ?? []) if (obj.Key) keys.add(obj.Key)
+
+    for (const obj of page.Contents ?? []) {
+      if (obj.Key) {
+        keys.add(obj.Key)
+      }
+    }
+
     token = page.NextContinuationToken
   } while (token)
 
@@ -129,14 +140,17 @@ async function pooled<T>(
   const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (next < items.length) {
       const item = items[next++]
+
       await worker(item!)
     }
   })
+
   await Promise.all(runners)
 }
 
 function human(bytes: number): string {
   const mb = bytes / 1024 / 1024
+
   return mb >= 1024 ? `${(mb / 1024).toFixed(1)}GB` : `${mb.toFixed(0)}MB`
 }
 
@@ -149,12 +163,16 @@ async function main(): Promise<void> {
   const endpoint = process.env.R2_ENDPOINT
   const parallel = Number(process.env.PARALLEL ?? 16)
 
-  if (!bucket) throw new Error('set R2_BUCKET')
+  if (!bucket) {
+    throw new Error('set R2_BUCKET')
+  }
+
   // Endpoint is optional so this also works against real AWS S3, where the
   // region-derived default endpoint is correct.
   if (!endpoint && !process.env.AWS_REGION) {
     throw new Error('set R2_ENDPOINT (or AWS_REGION, for real AWS S3)')
   }
+
   // R2 credentials are S3-shaped but issued by Cloudflare, not Amazon. The SDK
   // would pick up AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY from the environment
   // on its own; naming them R2_* and passing them explicitly keeps them
@@ -163,6 +181,7 @@ async function main(): Promise<void> {
   // what lets this run against real S3 or a CI role unchanged.
   const accessKeyId = process.env.R2_ACCESS_KEY_ID ?? process.env.AWS_ACCESS_KEY_ID
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY ?? process.env.AWS_SECRET_ACCESS_KEY
+
   if (!dryRun && !accessKeyId) {
     throw new Error('set R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (a Cloudflare R2 API token)')
   }
@@ -175,13 +194,16 @@ async function main(): Promise<void> {
   // Two files sharing a hash but differing in extension would race for one key
   // and the winner would be arbitrary. Has never happened; loud if it ever does.
   const seen = new Map<string, string>()
+
   for (const u of uploads) {
     const prior = seen.get(u.key)
+
     if (prior) {
       throw new Error(
         `key collision on ${u.key}: ${path.basename(prior)} vs ${path.basename(u.file)}`,
       )
     }
+
     seen.set(u.key, u.file)
   }
 
@@ -196,21 +218,33 @@ async function main(): Promise<void> {
   })
 
   let pending = uploads
+
   if (!force && !dryRun) {
     const present = await existingKeys(s3, bucket)
+
     pending = uploads.filter((u) => !present.has(u.key))
-    if (present.size) console.log(`${present.size} objects already in s3://${bucket}`)
+
+    if (present.size) {
+      console.log(`${present.size} objects already in s3://${bucket}`)
+    }
   }
 
   const totalBytes = pending.reduce((n, u) => n + u.bytes, 0)
+
   console.log(
     `${dryRun ? 'would upload' : 'uploading'} ${pending.length} of ${uploads.length} objects ` +
       `(${human(totalBytes)}) to s3://${bucket}${dryRun ? '' : ` (parallel=${parallel})`}`,
   )
-  for (const name of skipped) console.warn(`  skip (unknown type): ${name}`)
+
+  for (const name of skipped) {
+    console.warn(`  skip (unknown type): ${name}`)
+  }
 
   if (dryRun || pending.length === 0) {
-    if (!dryRun) console.log('nothing to do — bucket is up to date')
+    if (!dryRun) {
+      console.log('nothing to do — bucket is up to date')
+    }
+
     return
   }
 
@@ -232,7 +266,9 @@ async function main(): Promise<void> {
     } catch (err) {
       failures.push({ key: u.key, error: err instanceof Error ? err.message : String(err) })
     }
+
     done++
+
     // Progress on one rewritten line: 4151 lines of output buries the summary.
     if (done % 25 === 0 || done === pending.length) {
       process.stdout.write(`\r  ${done}/${pending.length}`)
@@ -241,12 +277,20 @@ async function main(): Promise<void> {
 
   process.stdout.write('\n')
   const secs = (Date.now() - started) / 1000
+
   console.log(`uploaded ${pending.length - failures.length} objects in ${secs.toFixed(0)}s`)
 
   if (failures.length) {
     console.error(`\n${failures.length} failed — re-run to retry just these:`)
-    for (const f of failures.slice(0, 10)) console.error(`  ${f.key}: ${f.error}`)
-    if (failures.length > 10) console.error(`  ... and ${failures.length - 10} more`)
+
+    for (const f of failures.slice(0, 10)) {
+      console.error(`  ${f.key}: ${f.error}`)
+    }
+
+    if (failures.length > 10) {
+      console.error(`  ... and ${failures.length - 10} more`)
+    }
+
     process.exitCode = 1
   }
 }

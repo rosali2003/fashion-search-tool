@@ -79,6 +79,7 @@ test('the circuit half-opens after its cooldown', async () => {
   // Transient cooldown is 30s; rather than wait, verify the mechanism by
   // checking that isOpen() re-closes once the deadline passes.
   const realNow = Date.now
+
   try {
     Date.now = () => realNow() + 31_000
     assert.equal(isOpen('expansion'), false, 'cooldown elapsed, let one call through')
@@ -90,6 +91,7 @@ test('the circuit half-opens after its cooldown', async () => {
 test('openReason names the cause so the degradation detail is actionable', () => {
   recordFailure('rerank', err('429 You have no credits remaining.', 429))
   const reason = openReason('rerank')
+
   assert.match(reason, /no credits/, 'the operator needs to know it is billing, not a bug')
   assert.match(reason, /retrying in \d+s/)
 })

@@ -103,7 +103,9 @@ export function resolveAttributes(
   const conflicts: AttributeConflict[] = []
 
   const note = (field: string, t: string | null, vv: string | null) => {
-    if (t && vv && t !== vv) conflicts.push({ field, text_value: t, vision_value: vv })
+    if (t && vv && t !== vv) {
+      conflicts.push({ field, text_value: t, vision_value: vv })
+    }
   }
 
   // Vision-preferred, single-valued.
@@ -113,12 +115,14 @@ export function resolveAttributes(
     visionVal: string | null,
   ): string | null => {
     note(field, textVal, visionVal)
+
     return visionVal ?? textVal
   }
 
   // Text-preferred, but still log disagreement.
   const textFirst = (field: string, textVal: string | null, visionVal: string | null) => {
     note(field, textVal, visionVal)
+
     return textVal ?? visionVal
   }
 
@@ -227,9 +231,11 @@ export function renderSearchFields(input: RenderInput): SearchFields {
 
   const bodyParts = [input.description_clean ?? '', input.fit_notes ?? '']
   let search_body = bodyParts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim()
+
   if (search_body.length > MAX_BODY_CHARS) {
     // Cut on a word boundary so the last token isn't a fragment.
     const cut = search_body.lastIndexOf(' ', MAX_BODY_CHARS)
+
     search_body = search_body.slice(0, cut > 0 ? cut : MAX_BODY_CHARS)
   }
 

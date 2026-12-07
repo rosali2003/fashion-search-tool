@@ -27,6 +27,7 @@ const ALL_BRANDS = [
   'reformation',
   'madewell',
 ] as const
+
 type Brand = (typeof ALL_BRANDS)[number]
 
 const requested = process.argv.slice(2) as Brand[]
@@ -43,6 +44,7 @@ if (brands.length === 0) {
 // Share a single run timestamp across all child scrapers so they write into the
 // same output/<timestamp>/ directory instead of one folder each.
 const runTimestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
+
 process.env.SCRAPE_TIMESTAMP = runTimestamp
 
 console.log(`Running scrapers: ${brands.join(', ')}`)
@@ -52,6 +54,7 @@ for (const brand of brands) {
   console.log(`\n${'='.repeat(60)}`)
   console.log(`  ${brand.toUpperCase()}`)
   console.log('='.repeat(60))
+
   try {
     execSync(`"${tsxBin}" src/${brand}.ts`, {
       stdio: 'inherit',

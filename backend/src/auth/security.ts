@@ -10,12 +10,16 @@ export const EMAIL_COOKIE = 'ink_email'
 export const LINK_COOKIE = 'ink_link'
 
 export function appOrigin(): string {
-  if (process.env.NODE_ENV === 'production' && !process.env.APP_ORIGIN)
+  if (process.env.NODE_ENV === 'production' && !process.env.APP_ORIGIN) {
     throw new Error('APP_ORIGIN is required')
+  }
+
   const url = new URL(process.env.APP_ORIGIN ?? 'http://localhost:5173')
+
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) {
     throw new Error('APP_ORIGIN must use HTTPS, except localhost')
   }
+
   return url.origin
 }
 
@@ -30,13 +34,18 @@ export function cookieOptions(maxAge: number) {
 }
 
 export function normalizeEmail(value: unknown): string | null {
-  if (typeof value !== 'string') return null
+  if (typeof value !== 'string') {
+    return null
+  }
+
   const email = value.trim().toLowerCase()
+
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null
 }
 
 export function isTrustedMutation(request: Request): boolean {
   const origin = request.headers.get('origin')
+
   return (
     (!origin || origin === appOrigin()) &&
     request.headers.get('sec-fetch-site') !== 'cross-site' &&
@@ -51,11 +60,13 @@ export async function protectMutations(context: Context, next: Next) {
   ) {
     return context.json({ error: 'Request must be same-origin JSON' }, 403)
   }
+
   await next()
 }
 
 export async function readObject(context: Context): Promise<Record<string, unknown> | null> {
   const body: unknown = await context.req.json().catch(() => null)
+
   return body !== null && typeof body === 'object' && !Array.isArray(body)
     ? (body as Record<string, unknown>)
     : null

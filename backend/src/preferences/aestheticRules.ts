@@ -125,14 +125,24 @@ export const AESTHETIC_RULES: readonly AestheticRule[] = [
 
 const has = (signals: AestheticSignals, key: SignalKey, values: string[]): boolean => {
   const v = signals[key]
-  if (v == null) return false
-  if (Array.isArray(v)) return v.some((x) => values.includes(x))
+
+  if (v == null) {
+    return false
+  }
+
+  if (Array.isArray(v)) {
+    return v.some((x) => values.includes(x))
+  }
+
   return values.includes(v)
 }
 
 /** The rule for a cluster, or null when the user skipped Q5. */
 export function ruleFor(cluster: string | null): AestheticRule | null {
-  if (!cluster) return null
+  if (!cluster) {
+    return null
+  }
+
   return AESTHETIC_RULES.find((r) => r.cluster === cluster) ?? null
 }
 
@@ -175,21 +185,32 @@ export function aestheticFit(
   signals: AestheticSignals,
 ): { score: number; match: AestheticMatch | null } {
   const rule = ruleFor(cluster)
-  if (!rule) return { score: 0.5, match: null }
+
+  if (!rule) {
+    return { score: 0.5, match: null }
+  }
 
   let hits = 0
   let misses = 0
 
   for (const [key, values] of Object.entries(rule.prefer ?? {})) {
-    if (has(signals, key as SignalKey, values as string[])) hits++
-  }
-  for (const [key, values] of Object.entries(rule.avoid ?? {})) {
-    if (has(signals, key as SignalKey, values as string[])) misses++
+    if (has(signals, key as SignalKey, values as string[])) {
+      hits++
+    }
   }
 
-  if (hits === 0 && misses === 0) return { score: 0.5, match: null }
+  for (const [key, values] of Object.entries(rule.avoid ?? {})) {
+    if (has(signals, key as SignalKey, values as string[])) {
+      misses++
+    }
+  }
+
+  if (hits === 0 && misses === 0) {
+    return { score: 0.5, match: null }
+  }
 
   const score = (hits - misses) / Math.max(1, hits + misses)
+
   return { score: (score + 1) / 2, match: { rule, score, hits } }
 }
 
@@ -201,14 +222,21 @@ export function aestheticFit(
  * taste. See REASON_MIN_HITS.
  */
 export function aestheticReason(match: AestheticMatch | null): string | null {
-  if (!match || match.score <= 0) return null
+  if (!match || match.score <= 0) {
+    return null
+  }
+
   return match.hits >= REASON_MIN_HITS ? match.rule.because : null
 }
 
 /** Guidance line for the rerank prompt, mirroring `guidanceFor` in stylingRules. */
 export function aestheticGuidance(cluster: string | null): string[] {
   const rule = ruleFor(cluster)
-  if (!rule) return []
+
+  if (!rule) {
+    return []
+  }
+
   const prefer = Object.values(rule.prefer ?? {})
     .flat()
     .slice(0, 6)
@@ -218,7 +246,14 @@ export function aestheticGuidance(cluster: string | null): string[] {
     .slice(0, 4)
     .join(', ')
   const parts = [`the shopper describes their taste as ${rule.cluster}: ${rule.because}`]
-  if (prefer) parts.push(`prefer: ${prefer}`)
-  if (avoid) parts.push(`avoid: ${avoid}`)
+
+  if (prefer) {
+    parts.push(`prefer: ${prefer}`)
+  }
+
+  if (avoid) {
+    parts.push(`avoid: ${avoid}`)
+  }
+
   return [parts.join(' — ')]
 }

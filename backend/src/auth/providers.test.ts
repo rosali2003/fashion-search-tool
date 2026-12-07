@@ -20,10 +20,13 @@ test('Google validates the ID token and Twilio checks the exact verification', a
   const callback = new URL(
     'http://localhost:5173/api/auth/google/callback?state=test-state&code=test-code',
   )
+
   globalThis.fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input)
+
     assert.ok(init?.signal)
-    if (url.includes('/.well-known/openid-configuration'))
+
+    if (url.includes('/.well-known/openid-configuration')) {
       return Response.json({
         issuer: 'https://accounts.google.com',
         authorization_endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
@@ -33,9 +36,15 @@ test('Google validates the ID token and Twilio checks the exact verification', a
         subject_types_supported: ['public'],
         id_token_signing_alg_values_supported: ['RS256'],
       })
-    if (url === 'https://www.googleapis.com/oauth2/v3/certs') return Response.json({ keys: [jwk] })
+    }
+
+    if (url === 'https://www.googleapis.com/oauth2/v3/certs') {
+      return Response.json({ keys: [jwk] })
+    }
+
     if (url === 'https://oauth2.googleapis.com/token') {
       const body = new URLSearchParams(String(init?.body))
+
       assert.equal(body.get('code_verifier'), 'test-verifier')
       assert.equal(body.get('redirect_uri'), 'http://localhost:5173/api/auth/google/callback')
       const now = Math.floor(Date.now() / 1000)
@@ -54,16 +63,22 @@ test('Google validates the ID token and Twilio checks the exact verification', a
       const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
       const payload = `${encode({ alg: 'RS256', kid: 'test-key' })}.${encode(claims)}`
       const signature = sign('RSA-SHA256', Buffer.from(payload), privateKey)
-      if (tamper) signature[0] ^= 255
+
+      if (tamper) {
+        signature[0] ^= 255
+      }
+
       return Response.json({
         token_type: 'Bearer',
         access_token: 'test-access',
         id_token: `${payload}.${signature.toString('base64url')}`,
       })
     }
+
     if (url.startsWith('https://verify.twilio.com/v2/Services/test-service/')) {
       assert.equal(init?.method, 'POST')
       const body = new URLSearchParams(String(init?.body))
+
       if (url.endsWith('/Verifications')) {
         assert.equal(body.get('Channel'), 'email')
         assert.equal(body.get('To'), 'person@example.com')
@@ -71,10 +86,13 @@ test('Google validates the ID token and Twilio checks the exact verification', a
         assert.equal(body.get('VerificationSid'), 'VE-test')
         assert.equal(body.get('Code'), '123456')
       }
+
       return Response.json(twilioResult, { status: twilioStatus })
     }
+
     throw new Error('Unexpected network request in provider test')
   }
+
   try {
     await suite.test(
       'Google authorization uses PKCE, state, nonce, and minimal identity scopes',
@@ -82,6 +100,7 @@ test('Google validates the ID token and Twilio checks the exact verification', a
         const url = new URL(
           await providers.googleStart('test-state', 'test-verifier', 'test-nonce'),
         )
+
         assert.equal(url.searchParams.get('state'), 'test-state')
         assert.equal(url.searchParams.get('nonce'), 'test-nonce')
         assert.equal(url.searchParams.get('scope'), 'openid email profile')
@@ -117,6 +136,7 @@ test('Google validates the ID token and Twilio checks the exact verification', a
             providers.googleFinish(callback, 'test-state', 'test-verifier', 'test-nonce'),
           )
         }
+
         overrides = {}
         tamper = true
         await assert.rejects(

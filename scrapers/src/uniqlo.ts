@@ -103,6 +103,7 @@ interface UniqloSize {
  */
 function readSizes(detail: DetailResponse['result'] | null): string[] {
   const candidates = detail?.sizes ?? detail?.summary?.sizes ?? []
+
   return normalizeSizes(candidates.map((s) => s.name ?? s.code))
 }
 
@@ -112,7 +113,10 @@ function readModel(detail: DetailResponse['result'] | null): {
   size: string | null
 } {
   const m = detail?.modelSize ?? detail?.models?.[0]
-  if (!m) return { heightCm: null, size: null }
+
+  if (!m) {
+    return { heightCm: null, size: null }
+  }
 
   const rawHeight =
     (m as { height?: string | number; modelHeight?: string | number }).height ??
@@ -126,6 +130,7 @@ function readModel(detail: DetailResponse['result'] | null): {
 
   const rawSize =
     (m as { size?: string; sizeName?: string }).size ?? (m as { sizeName?: string }).sizeName
+
   return { heightCm, size: rawSize ? rawSize.trim() : null }
 }
 
@@ -140,8 +145,13 @@ async function fetchListing(
   )}&limit=${PAGE_SIZE}&offset=${offset}&httpFailure=true`
 
   const res = await fetch(url, { headers: COMMON_HEADERS })
-  if (!res.ok) throw new Error(`listing API returned ${res.status}`)
+
+  if (!res.ok) {
+    throw new Error(`listing API returned ${res.status}`)
+  }
+
   const data = (await res.json()) as ListResponse
+
   return data.result ?? null
 }
 
@@ -155,8 +165,13 @@ async function fetchDetail(
 
   try {
     const res = await fetch(url, { headers: COMMON_HEADERS })
-    if (!res.ok) return null
+
+    if (!res.ok) {
+      return null
+    }
+
     const data = (await res.json()) as DetailResponse
+
     return data.result ?? null
   } catch {
     return null
@@ -165,12 +180,16 @@ async function fetchDetail(
 
 // Strip the <br> / HTML that Uniqlo embeds in composition strings.
 function cleanText(html: string | undefined | null): string | null {
-  if (!html) return null
+  if (!html) {
+    return null
+  }
+
   const text = html
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+
   return text || null
 }
 
@@ -181,7 +200,10 @@ async function scrapeUniqlo(maxProducts: number): Promise<ScrapedProduct[]> {
   const seenIds = new Set<string>()
 
   for (const categoryId of CATEGORY_IDS) {
-    if (products.length >= maxProducts) break
+    if (products.length >= maxProducts) {
+      break
+    }
+
     console.log(`\nFetching category ${categoryId}...`)
 
     let offset = 0
@@ -189,6 +211,7 @@ async function scrapeUniqlo(maxProducts: number): Promise<ScrapedProduct[]> {
 
     while (products.length < maxProducts && offset < total) {
       let result: ListResponse['result'] | null
+
       try {
         result = await fetchListing(categoryId, offset)
       } catch (e) {
@@ -196,12 +219,21 @@ async function scrapeUniqlo(maxProducts: number): Promise<ScrapedProduct[]> {
         break
       }
 
-      if (!result || result.items.length === 0) break
+      if (!result || result.items.length === 0) {
+        break
+      }
+
       total = result.pagination.total
 
       for (const item of result.items) {
-        if (products.length >= maxProducts) break
-        if (seenIds.has(item.productId)) continue
+        if (products.length >= maxProducts) {
+          break
+        }
+
+        if (seenIds.has(item.productId)) {
+          continue
+        }
+
         seenIds.add(item.productId)
 
         const productUrl = `${BASE_URL}/us/en/products/${item.productId}.html`
@@ -215,11 +247,16 @@ async function scrapeUniqlo(maxProducts: number): Promise<ScrapedProduct[]> {
         const listingMain = item.images?.main ?? {}
         const primary =
           (repCode && listingMain[repCode]?.image) || Object.values(listingMain)[0]?.image
-        if (primary) imageUrls.push(primary)
+
+        if (primary) {
+          imageUrls.push(primary)
+        }
 
         // Gallery: the "sub" array from the detail endpoint (on-model / lifestyle shots).
         for (const img of detail?.images?.sub ?? []) {
-          if (img.image && !imageUrls.includes(img.image)) imageUrls.push(img.image)
+          if (img.image && !imageUrls.includes(img.image)) {
+            imageUrls.push(img.image)
+          }
         }
 
         const description =

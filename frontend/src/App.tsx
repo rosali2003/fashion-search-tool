@@ -90,36 +90,56 @@ export default function App() {
 
   useEffect(() => {
     let active = true
+
     void Promise.all([fetchOptions().catch(() => null), fetchSession().catch(() => null)]).then(
       ([loadedOptions, session]) => {
-        if (!active) return
+        if (!active) {
+          return
+        }
+
         setOptions(loadedOptions)
+
         if (session) {
           setAccount(session)
           setUserId(session.user?.id ?? null)
         }
+
         const url = new URL(window.location.href)
         const status = url.searchParams.get('auth')
+
         setView(session?.user || !loadedOptions || status ? 'search' : 'onboarding')
-        if (status === 'link' && session?.linkingEmail) setAccountOpen(true)
-        if (status === 'success' && session?.user?.authenticated)
+
+        if (status === 'link' && session?.linkingEmail) {
+          setAccountOpen(true)
+        }
+
+        if (status === 'success' && session?.user?.authenticated) {
           setAccountMessage('You’re signed in. Your profile is saved across devices.')
-        if (status === 'cancelled')
+        }
+
+        if (status === 'cancelled') {
           setAccountMessage('Sign-in cancelled. You can continue as a guest.')
-        if (status === 'failed' || status === 'unavailable')
+        }
+
+        if (status === 'failed' || status === 'unavailable') {
           setAccountMessage(
             'Sign-in could not be completed. Please try again; you can still browse as a guest.',
           )
-        if (status === 'link_unavailable')
+        }
+
+        if (status === 'link_unavailable') {
           setAccountMessage(
             'Google linking is temporarily unavailable. Please try again later; you can still browse as a guest.',
           )
+        }
+
         if (status) {
           url.searchParams.delete('auth')
           window.history.replaceState(null, '', url.pathname + url.search + url.hash)
         }
       },
     )
+
     return () => {
       active = false
     }
@@ -128,23 +148,33 @@ export default function App() {
   const loadProfile = useCallback((id: string) => {
     fetchProfile(id)
       .then((value) => {
-        if (getUserId() === id) setProfile(value)
+        if (getUserId() === id) {
+          setProfile(value)
+        }
       })
       .catch(() => {
-        if (getUserId() === id) setProfile(null)
+        if (getUserId() === id) {
+          setProfile(null)
+        }
       })
   }, [])
 
   useEffect(() => {
-    if (userId) loadProfile(userId)
+    if (userId) {
+      loadProfile(userId)
+    }
   }, [userId, loadProfile])
 
   const runSearch = useCallback(async (q: string, brandFilter: string[]) => {
     const text = q.trim()
-    if (!text) return
+
+    if (!text) {
+      return
+    }
 
     inFlight.current?.abort()
     const ctrl = new AbortController()
+
     inFlight.current = ctrl
 
     setLoading(true)
@@ -158,29 +188,41 @@ export default function App() {
 
     try {
       const res = await search(text, { brands: brandFilter, signal: ctrl.signal })
-      if (ctrl.signal.aborted) return
+
+      if (ctrl.signal.aborted) {
+        return
+      }
+
       setResults(res.results)
       setMeta(res.meta)
 
       // Offer a comparison from what was just returned. Cross-brand pairs are
       // chosen server-side, because a same-brand pair yields no brand signal.
       const id = getUserId()
+
       if (id && res.results.length >= 2) {
         suggestPair(
           id,
           res.results.slice(0, 20).map((r) => r.id),
         )
           .then((p) => {
-            if (!ctrl.signal.aborted) setPair(p)
+            if (!ctrl.signal.aborted) {
+              setPair(p)
+            }
           })
           .catch(() => undefined)
       }
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        return
+      }
+
       setError(e instanceof Error ? e.message : 'Search failed')
       setResults(null)
     } finally {
-      if (!ctrl.signal.aborted) setLoading(false)
+      if (!ctrl.signal.aborted) {
+        setLoading(false)
+      }
     }
   }, [])
 
@@ -191,8 +233,12 @@ export default function App() {
 
   function toggleBrand(brand: string) {
     const next = brands.includes(brand) ? brands.filter((b) => b !== brand) : [...brands, brand]
+
     setBrands(next)
-    if (submitted) void runSearch(submitted, next)
+
+    if (submitted) {
+      void runSearch(submitted, next)
+    }
   }
 
   function runExample(q: string) {
@@ -207,18 +253,29 @@ export default function App() {
       .replace(/-/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-    if (q) runExample(q)
+
+    if (q) {
+      runExample(q)
+    }
   }
 
   async function pick(winnerId: number, loserId: number) {
     const id = getUserId()
-    if (!id) return
+
+    if (!id) {
+      return
+    }
+
     setPair(null)
+
     try {
       await recordComparison(id, winnerId, loserId)
       loadProfile(id)
+
       // Re-run so the effect of the comparison is immediately visible.
-      if (submitted) void runSearch(submitted, brands)
+      if (submitted) {
+        void runSearch(submitted, brands)
+      }
     } catch {
       /* a lost comparison is not worth interrupting the user for */
     }
@@ -227,8 +284,10 @@ export default function App() {
   const refreshAccount = useCallback(async () => {
     const previousId = getUserId()
     const session = await fetchSession()
+
     setAccount(session)
     setUserId(session.user?.id ?? null)
+
     if (previousId !== (session.user?.id ?? null)) {
       inFlight.current?.abort()
       setProfile(null)
@@ -239,19 +298,25 @@ export default function App() {
       setSubmitted('')
       setError(null)
     }
-    if (session.user) loadProfile(session.user.id)
+
+    if (session.user) {
+      loadProfile(session.user.id)
+    }
   }, [loadProfile])
 
   useEffect(() => {
     const sync = () => {
       void refreshAccount().catch(() => undefined)
     }
+
     window.addEventListener('focus', sync)
+
     return () => window.removeEventListener('focus', sync)
   }, [refreshAccount])
 
   async function reset() {
     setSigningOut(true)
+
     try {
       await logout()
       inFlight.current?.abort()
@@ -305,14 +370,22 @@ export default function App() {
   const { standing, suppressed } = useMemo(() => {
     const lines: string[] = []
     const set = new Set<string>()
-    if (visible.length === 0) return { standing: lines, suppressed: set }
+
+    if (visible.length === 0) {
+      return { standing: lines, suppressed: set }
+    }
 
     for (const field of ['styling_reason', 'aesthetic_reason'] as const) {
       const counts = new Map<string, number>()
+
       for (const r of visible) {
         const v = r[field]
-        if (v) counts.set(v, (counts.get(v) ?? 0) + 1)
+
+        if (v) {
+          counts.set(v, (counts.get(v) ?? 0) + 1)
+        }
       }
+
       for (const [text, n] of counts) {
         if (n > visible.length / 2) {
           lines.push(text)
@@ -320,11 +393,13 @@ export default function App() {
         }
       }
     }
+
     return { standing: lines, suppressed: set }
   }, [visible])
 
   function goToPage(p: number) {
     const next = Math.min(pageCount, Math.max(1, p))
+
     setPage(next)
     // Paging without this leaves the viewport at the bottom of the previous
     // page, so a new page appears to start mid-grid.
@@ -342,7 +417,9 @@ export default function App() {
   const tailStartsOnThisPage =
     curated > 0 && curated < total && curated >= (page - 1) * pageSize && curated < page * pageSize
 
-  if (view === null) return null
+  if (view === null) {
+    return null
+  }
 
   const canSignIn = account.googleEnabled || account.emailEnabled
   const accountDialog = accountOpen && (
@@ -376,8 +453,12 @@ export default function App() {
               loadProfile(id)
               void refreshAccount().catch(() => undefined)
             }
+
             setView('search')
-            if (submitted) void runSearch(submitted, brands)
+
+            if (submitted) {
+              void runSearch(submitted, brands)
+            }
           }}
           onSkip={() => setView('search')}
         />
@@ -549,6 +630,7 @@ export default function App() {
             <div className="grid">
               {visible.map((r, i) => {
                 const absolute = (page - 1) * pageSize + i
+
                 return (
                   <Fragment key={r.id}>
                     {tailStartsOnThisPage && absolute === curated && (

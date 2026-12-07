@@ -62,10 +62,14 @@ export function classify(err: unknown): FailureKind {
   const status = (err as { status?: number })?.status
   const message = err instanceof Error ? err.message : String(err)
 
-  if (status === 401 || status === 403) return 'terminal'
+  if (status === 401 || status === 403) {
+    return 'terminal'
+  }
+
   if (/invalid[_ ]api[_ ]key|authentication|unauthorized|permission/i.test(message)) {
     return 'terminal'
   }
+
   // A 429 is ambiguous. Quota and billing exhaustion are terminal; ordinary rate
   // limiting is transient and will pass.
   if (status === 429 || /\b429\b/.test(message)) {
@@ -75,34 +79,54 @@ export function classify(err: unknown): FailureKind {
       ? 'terminal'
       : 'transient'
   }
+
   return 'transient'
 }
 
 /** Whether calls for this key are currently suppressed. */
 export function isOpen(key: string): boolean {
   const s = circuits.get(key)
-  if (!s) return false
-  if (s.openUntil === 0) return false
-  if (Date.now() < s.openUntil) return true
+
+  if (!s) {
+    return false
+  }
+
+  if (s.openUntil === 0) {
+    return false
+  }
+
+  if (Date.now() < s.openUntil) {
+    return true
+  }
 
   // Cooldown elapsed: half-open. Let the next call through, but keep the failure
   // count so a single further failure re-trips immediately rather than needing
   // to climb the transient threshold again.
   s.openUntil = 0
+
   return false
 }
 
 /** Why the circuit is open, for the degradation detail shown to the client. */
 export function openReason(key: string): string {
   const s = circuits.get(key)
-  if (!s?.lastKind) return 'circuit open'
+
+  if (!s?.lastKind) {
+    return 'circuit open'
+  }
+
   const secs = Math.max(0, Math.ceil((s.openUntil - Date.now()) / 1000))
+
   return `circuit open after ${s.lastKind} failure (${s.lastDetail}); retrying in ${secs}s`
 }
 
 export function recordSuccess(key: string): void {
   const s = circuits.get(key)
-  if (!s) return
+
+  if (!s) {
+    return
+  }
+
   s.consecutive = 0
   s.openUntil = 0
   s.lastKind = null
@@ -111,11 +135,13 @@ export function recordSuccess(key: string): void {
 export function recordFailure(key: string, err: unknown): void {
   const s = stateFor(key)
   const kind = classify(err)
+
   s.consecutive += 1
   s.lastKind = kind
   s.lastDetail = (err instanceof Error ? err.message : String(err)).slice(0, 120)
 
   const trip = kind === 'terminal' || s.consecutive >= TRANSIENT_THRESHOLD
+
   if (trip) {
     s.openUntil = Date.now() + COOLDOWN_MS[kind]
     console.warn(

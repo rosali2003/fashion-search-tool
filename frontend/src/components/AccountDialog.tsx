@@ -27,12 +27,14 @@ export function AccountDialog({
   useEffect(() => {
     dialog.current?.showModal()
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
+
     return () => window.clearInterval(timer)
   }, [])
 
   async function send() {
     setBusy(true)
     setError(null)
+
     try {
       await requestEmailCode(email, linking)
       setSent(true)
@@ -48,14 +50,26 @@ export function AccountDialog({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (!signedIn && !sent) return send()
+
+    if (!signedIn && !sent) {
+      return send()
+    }
+
     setBusy(true)
     setError(null)
+
     try {
-      if (signedIn) await updateName(name)
-      else await verifyEmailCode(code)
+      if (signedIn) {
+        await updateName(name)
+      } else {
+        await verifyEmailCode(code)
+      }
+
       await onChanged()
-      if (signedIn) onClose()
+
+      if (signedIn) {
+        onClose()
+      }
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not complete sign-in')
     } finally {
@@ -70,7 +84,10 @@ export function AccountDialog({
       aria-labelledby="account-title"
       onCancel={(event) => {
         event.preventDefault()
-        if (!busy) onClose()
+
+        if (!busy) {
+          onClose()
+        }
       }}
     >
       <div className="account-dialog__heading">
