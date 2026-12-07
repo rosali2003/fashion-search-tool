@@ -1,10 +1,6 @@
 {
   "name": "ink",
   "private": true,
-  "packageManager": "pnpm@10.18.2",
-  "engines": {
-    "node": ">=22 <23"
-  },
   "type": "module",
   "scripts": {
     "dev:backend": "pnpm --filter backend dev",
@@ -26,8 +22,23 @@
     "brands": "pnpm --filter backend brands",
     "ingest": "pnpm --filter backend ingest",
     "enrich": "pnpm --filter backend enrich",
-    "migrate": "pnpm --filter backend migrate"
+    "migrate": "pnpm --filter backend migrate",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1121.0",
+    "@stylistic/eslint-plugin": "^6.0.1",
+    "oxfmt": "^0.71.0",
+    "oxlint": "^1.86.0",
+    "tsx": "^4.23.11"
+  },
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "packageManager": "pnpm@10.18.2",
   "pnpm": {
     "onlyBuiltDependencies": [
       "b",
@@ -39,9 +50,5 @@
       "s",
       "u"
     ]
-  },
-  "devDependencies": {
-    "@aws-sdk/client-s3": "^3.1121.0",
-    "tsx": "^4.23.11"
   }
 }

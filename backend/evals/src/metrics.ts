@@ -39,7 +39,9 @@ const dcg = (grades: number[]): number =>
  * not be averaged in as either 0 or 1.
  */
 export function ndcgAt(rankedUrls: string[], judgments: Judgment[], k: number): number | null {
-  if (judgments.length === 0) return null
+  if (judgments.length === 0) {
+    return null
+  }
 
   const byUrl = new Map(judgments.map((j) => [j.url, j.grade]))
   const actual = rankedUrls.slice(0, k).map((u) => byUrl.get(u) ?? 0)
@@ -50,7 +52,11 @@ export function ndcgAt(rankedUrls: string[], judgments: Judgment[], k: number): 
     .slice(0, k)
 
   const idealDcg = dcg(ideal)
-  if (idealDcg === 0) return null
+
+  if (idealDcg === 0) {
+    return null
+  }
+
   return dcg(actual) / idealDcg
 }
 
@@ -68,24 +74,41 @@ export function recallAt(
   minGrade = 2,
 ): number | null {
   const relevant = judgments.filter((j) => j.grade >= minGrade).map((j) => j.url)
-  if (relevant.length === 0) return null
+
+  if (relevant.length === 0) {
+    return null
+  }
+
   const found = new Set(rankedUrls.slice(0, k))
+
   return relevant.filter((u) => found.has(u)).length / relevant.length
 }
 
 /** Reciprocal rank of the first grade-3 result. Noisy at n=25; reported, not gated. */
 export function mrrTop(rankedUrls: string[], judgments: Judgment[], k = 10): number | null {
   const best = new Set(judgments.filter((j) => j.grade === 3).map((j) => j.url))
-  if (best.size === 0) return null
+
+  if (best.size === 0) {
+    return null
+  }
+
   const idx = rankedUrls.slice(0, k).findIndex((u) => best.has(u))
+
   return idx === -1 ? 0 : 1 / (idx + 1)
 }
 
 export function precisionAt(rankedUrls: string[], judgments: Judgment[], k: number): number | null {
-  if (judgments.length === 0) return null
+  if (judgments.length === 0) {
+    return null
+  }
+
   const byUrl = new Map(judgments.map((j) => [j.url, j.grade]))
   const top = rankedUrls.slice(0, k)
-  if (top.length === 0) return 0
+
+  if (top.length === 0) {
+    return 0
+  }
+
   return top.filter((u) => (byUrl.get(u) ?? 0) >= 2).length / top.length
 }
 
@@ -102,6 +125,7 @@ export function zeroResultBehaviour(rankedUrls: string[], k = 5): number {
 
 export const mean = (xs: (number | null)[]): number | null => {
   const vals = xs.filter((x): x is number => x !== null)
+
   return vals.length === 0 ? null : vals.reduce((a, b) => a + b, 0) / vals.length
 }
 
@@ -114,8 +138,13 @@ export const mean = (xs: (number | null)[]): number | null => {
  */
 export function stderr(xs: (number | null)[]): number | null {
   const vals = xs.filter((x): x is number => x !== null)
-  if (vals.length < 2) return null
+
+  if (vals.length < 2) {
+    return null
+  }
+
   const m = vals.reduce((a, b) => a + b, 0) / vals.length
   const variance = vals.reduce((a, b) => a + (b - m) ** 2, 0) / (vals.length - 1)
+
   return Math.sqrt(variance / vals.length)
 }

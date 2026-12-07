@@ -33,23 +33,38 @@ export function llmAvailable(): boolean {
 /** Which providers have a usable key, regardless of which model is selected. */
 export function availableProviders(): Provider[] {
   const out: Provider[] = []
-  if (process.env.ANTHROPIC_API_KEY) out.push('anthropic')
-  if (process.env.OPENAI_API_KEY) out.push('openai')
+
+  if (process.env.ANTHROPIC_API_KEY) {
+    out.push('anthropic')
+  }
+
+  if (process.env.OPENAI_API_KEY) {
+    out.push('openai')
+  }
+
   return out
 }
 
 function anthropic(): Anthropic {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set')
+  if (!process.env.ANTHROPIC_API_KEY) {
+    throw new Error('ANTHROPIC_API_KEY is not set')
+  }
+
   // maxRetries 1: the search path has a 1.5-6s budget, so the SDK's default of
   // two retries with backoff guarantees a timeout and hides the real status code
   // from the circuit breaker's classifier. Repeated failure is the breaker's job.
   anthropicClient ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1 })
+
   return anthropicClient
 }
 
 function openai(): OpenAI {
-  if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set')
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error('OPENAI_API_KEY is not set')
+  }
+
   openaiClient ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1 })
+
   return openaiClient
 }
 
@@ -72,6 +87,7 @@ export function addUsage(a: Usage, b: Partial<Usage>): Usage {
 /** Cost of usage under the active model's pricing. */
 export function costUsd(u: Usage, model = MODEL): number {
   const spec = specFor(model)
+
   return (
     (u.inputTokens / 1_000_000) * spec.inputPerMtok +
     (u.outputTokens / 1_000_000) * spec.outputPerMtok
@@ -124,38 +140,39 @@ async function callAnthropic<T>(o: CallToolOptions): Promise<{ result: T; usage:
   const model = o.model ?? MODEL
   const spec = specFor(model)
   const content: Anthropic.ContentBlockParam[] = [
-    ...(o.images ?? []).map(
-      (img): Anthropic.ImageBlockParam => ({
-        type: 'image',
-        source: { type: 'base64', media_type: img.mediaType, data: img.base64 },
-      }),
-    ),
+    ...(o.images ?? []).map((img): Anthropic.ImageBlockParam => ({
+      type: 'image',
+      source: { type: 'base64', media_type: img.mediaType, data: img.base64 },
+    })),
     { type: 'text', text: o.text },
   ]
 
   const res = await anthropic().messages.create(
     {
-    model,
-    max_tokens: o.maxTokens,
-    ...(spec.supportsTemperature ? { temperature: 0 } : {}),
-    system: o.system,
-    tools: [
-      {
-        name: o.toolName,
-        description: o.toolDescription,
-        input_schema: o.schema as Anthropic.Tool['input_schema'],
-      },
-    ],
-    // Forcing the tool is what makes this reliable: without it the model may
-    // answer in prose and the sanitizer sees nothing.
-    tool_choice: { type: 'tool', name: o.toolName },
-    messages: [{ role: 'user', content }],
+      model,
+      max_tokens: o.maxTokens,
+      ...(spec.supportsTemperature ? { temperature: 0 } : {}),
+      system: o.system,
+      tools: [
+        {
+          name: o.toolName,
+          description: o.toolDescription,
+          input_schema: o.schema as Anthropic.Tool['input_schema'],
+        },
+      ],
+      // Forcing the tool is what makes this reliable: without it the model may
+      // answer in prose and the sanitizer sees nothing.
+      tool_choice: { type: 'tool', name: o.toolName },
+      messages: [{ role: 'user', content }],
     },
     o.retries === undefined ? undefined : { maxRetries: o.retries },
   )
 
   const block = res.content.find((b) => b.type === 'tool_use')
-  if (!block || block.type !== 'tool_use') throw new Error('model returned no tool_use block')
+
+  if (!block || block.type !== 'tool_use') {
+    throw new Error('model returned no tool_use block')
+  }
 
   return {
     result: block.input as T,
@@ -167,12 +184,10 @@ async function callOpenAI<T>(o: CallToolOptions): Promise<{ result: T; usage: Us
   const model = o.model ?? MODEL
   const spec = specFor(model)
   const parts: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [
-    ...(o.images ?? []).map(
-      (img): OpenAI.Chat.Completions.ChatCompletionContentPart => ({
-        type: 'image_url',
-        image_url: { url: `data:${img.mediaType};base64,${img.base64}` },
-      }),
-    ),
+    ...(o.images ?? []).map((img): OpenAI.Chat.Completions.ChatCompletionContentPart => ({
+      type: 'image_url',
+      image_url: { url: `data:${img.mediaType};base64,${img.base64}` },
+    })),
     { type: 'text', text: o.text },
   ]
 
@@ -180,36 +195,37 @@ async function callOpenAI<T>(o: CallToolOptions): Promise<{ result: T; usage: Us
 
   const res = await openai().chat.completions.create(
     {
-    model,
-    // Newer OpenAI models use max_completion_tokens; max_tokens is rejected.
-    max_completion_tokens: o.maxTokens,
-    ...(spec.supportsTemperature ? { temperature: 0 } : {}),
-    // Reasoning tokens are drawn from the same budget as the answer and billed
-    // as output. Left at the default, a trivial enum extraction spent 640 of 658
-    // output tokens thinking. See ModelSpec.reasoningEffort.
-    ...(effort ? { reasoning_effort: effort } : {}),
-    // Structured Outputs rather than function calling. `strict: true` enforces
-    // the schema by constrained decoding, which is the whole reason this
-    // provider is worth supporting: enum values outside the controlled
-    // vocabulary become impossible instead of merely unlikely.
-    response_format: {
-      type: 'json_schema',
-      json_schema: {
-        name: o.toolName,
-        description: o.toolDescription,
-        strict: true,
-        schema: toStrictSchema(o.schema) as Record<string, unknown>,
+      model,
+      // Newer OpenAI models use max_completion_tokens; max_tokens is rejected.
+      max_completion_tokens: o.maxTokens,
+      ...(spec.supportsTemperature ? { temperature: 0 } : {}),
+      // Reasoning tokens are drawn from the same budget as the answer and billed
+      // as output. Left at the default, a trivial enum extraction spent 640 of 658
+      // output tokens thinking. See ModelSpec.reasoningEffort.
+      ...(effort ? { reasoning_effort: effort } : {}),
+      // Structured Outputs rather than function calling. `strict: true` enforces
+      // the schema by constrained decoding, which is the whole reason this
+      // provider is worth supporting: enum values outside the controlled
+      // vocabulary become impossible instead of merely unlikely.
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: o.toolName,
+          description: o.toolDescription,
+          strict: true,
+          schema: toStrictSchema(o.schema) as Record<string, unknown>,
+        },
       },
-    },
-    messages: [
-      { role: 'system', content: o.system },
-      { role: 'user', content: parts },
-    ],
+      messages: [
+        { role: 'system', content: o.system },
+        { role: 'user', content: parts },
+      ],
     },
     o.retries === undefined ? undefined : { maxRetries: o.retries },
   )
 
   const choice = res.choices[0]
+
   if (choice?.finish_reason === 'length') {
     // Truncated JSON will not parse. Surfacing it as an error lets withFallback
     // degrade cleanly rather than the sanitizer silently returning nothing.
@@ -218,13 +234,18 @@ async function callOpenAI<T>(o: CallToolOptions): Promise<{ result: T; usage: Us
     const reasoning =
       (res.usage as { completion_tokens_details?: { reasoning_tokens?: number } } | undefined)
         ?.completion_tokens_details?.reasoning_tokens ?? 0
+
     throw new Error(
       `response truncated at max_completion_tokens=${o.maxTokens} ` +
         `(reasoning_effort=${effort ?? 'default'}, ${reasoning} reasoning tokens consumed)`,
     )
   }
+
   const text = choice?.message?.content
-  if (!text) throw new Error('model returned empty content')
+
+  if (!text) {
+    throw new Error('model returned empty content')
+  }
 
   return {
     result: JSON.parse(text) as T,
@@ -246,9 +267,11 @@ async function callOpenAI<T>(o: CallToolOptions): Promise<{ result: T; usage: Us
 export async function callTool<T>(o: CallToolOptions): Promise<{ result: T; usage: Usage }> {
   const model = o.model ?? MODEL
   const spec = specFor(model)
+
   if (o.images?.length && !spec.vision) {
     throw new Error(`Model ${model} does not accept images`)
   }
+
   return spec.provider === 'openai' ? callOpenAI<T>(o) : callAnthropic<T>(o)
 }
 
@@ -261,6 +284,7 @@ export function missingKeyHint(): string {
 export function describeLlm(): string {
   const have = availableProviders()
   const ready = llmAvailable()
+
   return JSON.stringify({
     model: MODEL,
     provider: PROVIDER,

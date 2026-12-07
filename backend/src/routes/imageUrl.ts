@@ -24,6 +24,10 @@ const CDN_BASE = process.env.IMAGE_CDN_BASE?.trim().replace(/\/+$/, '')
  */
 export function imageUrlFor(hashes: readonly string[]): string | null {
   const hash = hashes[0]
-  if (!hash) return null
+
+  if (!hash) {
+    return null
+  }
+
   return CDN_BASE ? `${CDN_BASE}/${hash}` : `/api/images/${hash}`
 }

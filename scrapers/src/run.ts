@@ -27,12 +27,14 @@ const ALL_BRANDS = [
   'reformation',
   'madewell',
 ] as const
-type Brand = typeof ALL_BRANDS[number]
+
+type Brand = (typeof ALL_BRANDS)[number]
 
 const requested = process.argv.slice(2) as Brand[]
-const brands = requested.length > 0
-  ? requested.filter(b => (ALL_BRANDS as readonly string[]).includes(b))
-  : [...ALL_BRANDS]
+const brands =
+  requested.length > 0
+    ? requested.filter((b) => (ALL_BRANDS as readonly string[]).includes(b))
+    : [...ALL_BRANDS]
 
 if (brands.length === 0) {
   console.error(`Unknown brand(s). Valid: ${ALL_BRANDS.join(', ')}`)
@@ -42,6 +44,7 @@ if (brands.length === 0) {
 // Share a single run timestamp across all child scrapers so they write into the
 // same output/<timestamp>/ directory instead of one folder each.
 const runTimestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
+
 process.env.SCRAPE_TIMESTAMP = runTimestamp
 
 console.log(`Running scrapers: ${brands.join(', ')}`)
@@ -51,12 +54,13 @@ for (const brand of brands) {
   console.log(`\n${'='.repeat(60)}`)
   console.log(`  ${brand.toUpperCase()}`)
   console.log('='.repeat(60))
+
   try {
     execSync(`"${tsxBin}" src/${brand}.ts`, {
       stdio: 'inherit',
       cwd: scrapersRoot,
     })
-  } catch (e) {
+  } catch {
     console.error(`Scraper for ${brand} failed — continuing with next brand`)
   }
 }

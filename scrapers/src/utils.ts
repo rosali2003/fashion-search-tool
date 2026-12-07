@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync, createWriteStream } from 'fs'
+import { writeFileSync, mkdirSync } from 'fs'
 import path from 'path'
 import type { ScrapedProduct } from './types.js'
 
@@ -10,16 +10,21 @@ export const RUN_TIMESTAMP =
   process.env.SCRAPE_TIMESTAMP || new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
 
 const OUTPUT_ROOT = new URL('../../output', import.meta.url).pathname
+
 export const RUN_DIR = path.join(OUTPUT_ROOT, RUN_TIMESTAMP)
 
-export const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export const randomDelay = (min = 1000, max = 3000) =>
   sleep(Math.floor(Math.random() * (max - min) + min))
 
 export function parsePrice(text: string): number | null {
   const match = text.replace(/,/g, '').match(/\d+\.?\d*/)
-  if (!match) return null
+
+  if (!match) {
+    return null
+  }
+
   return Math.round(parseFloat(match[0]) * 100)
 }
 
@@ -35,9 +40,10 @@ export async function downloadImages(
   urls: string[],
   brand: string,
   slug: string,
-  referer: string
+  referer: string,
 ): Promise<string[]> {
   const dir = path.join(RUN_DIR, 'images', brand, slug)
+
   mkdirSync(dir, { recursive: true })
 
   const localPaths: string[] = []
@@ -59,13 +65,14 @@ export async function downloadImages(
 
       if (res.ok) {
         const buf = await res.arrayBuffer()
+
         writeFileSync(filename, Buffer.from(buf))
         localPaths.push(filename)
         console.log(`  ↓ image ${i + 1}/${urls.length}`)
       } else {
         console.warn(`  ✗ image ${i + 1} HTTP ${res.status}: ${urls[i]}`)
       }
-    } catch (e) {
+    } catch {
       console.warn(`  ✗ image ${i + 1} failed: ${urls[i]}`)
     }
 
@@ -84,9 +91,10 @@ export async function downloadImagesViaPage(
   page: { evaluate: <T, A>(fn: (arg: A) => T | Promise<T>, arg: A) => Promise<T> },
   urls: string[],
   brand: string,
-  slug: string
+  slug: string,
 ): Promise<string[]> {
   const dir = path.join(RUN_DIR, 'images', brand, slug)
+
   mkdirSync(dir, { recursive: true })
 
   const localPaths: string[] = []
@@ -100,11 +108,19 @@ export async function downloadImagesViaPage(
     try {
       const base64 = await page.evaluate(async (url) => {
         const res = await fetch(url)
-        if (!res.ok) return null
+
+        if (!res.ok) {
+          return null
+        }
+
         const buf = await res.arrayBuffer()
         let binary = ''
         const bytes = new Uint8Array(buf)
-        for (let j = 0; j < bytes.length; j++) binary += String.fromCharCode(bytes[j])
+
+        for (let j = 0; j < bytes.length; j++) {
+          binary += String.fromCharCode(bytes[j])
+        }
+
         return btoa(binary)
       }, urls[i])
 
@@ -115,7 +131,7 @@ export async function downloadImagesViaPage(
       } else {
         console.warn(`  ✗ image ${i + 1} failed: ${urls[i]}`)
       }
-    } catch (e) {
+    } catch {
       console.warn(`  ✗ image ${i + 1} error: ${urls[i]}`)
     }
 
@@ -128,6 +144,7 @@ export async function downloadImagesViaPage(
 export function saveProducts(brand: string, products: ScrapedProduct[]): void {
   mkdirSync(RUN_DIR, { recursive: true })
   const file = path.join(RUN_DIR, `${brand}_products.json`)
+
   writeFileSync(file, JSON.stringify(products, null, 2))
   console.log(`\nSaved ${products.length} products → ${file}`)
 }

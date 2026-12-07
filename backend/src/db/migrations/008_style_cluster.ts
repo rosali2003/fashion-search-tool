@@ -21,10 +21,7 @@ import { type Kysely } from 'kysely'
  * scores every garment neutral rather than filtering anything out.
  */
 export async function up(db: Kysely<unknown>): Promise<void> {
-  await db.schema
-    .alterTable('user_preferences')
-    .addColumn('style_cluster', 'text')
-    .execute()
+  await db.schema.alterTable('user_preferences').addColumn('style_cluster', 'text').execute()
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {

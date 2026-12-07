@@ -98,6 +98,7 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
     .select('refresh_frequency')
     .where('slug', '=', brand)
     .executeTakeFirst()
+
   if (!registered) {
     throw new Error(
       `${brand}: not in the brands table. Register it (slug, display_name, refresh_frequency) in a migration before ingesting.`,
@@ -108,6 +109,7 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
   const crawledAt =
     rows.reduce<Date | null>((max, r) => {
       const d = r.scraped_at instanceof Date ? r.scraped_at : null
+
       return d && (!max || d > max) ? d : max
     }, null) ?? new Date()
 
@@ -133,7 +135,11 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
   for (const row of rows) {
     const prev = byUrl.get(row.product_url as string)
 
-    if (prev && prev.content_hash === row.content_hash && prev.attributes_version === NORMALIZER_VERSION) {
+    if (
+      prev &&
+      prev.content_hash === row.content_hash &&
+      prev.attributes_version === NORMALIZER_VERSION
+    ) {
       // Source unchanged and normalisation current: touch liveness only.
       // last_seen_at is the CRAWL's timestamp, not the ingest's. Re-ingesting an
       // old run directory must not make six-week-old products look freshly seen —
@@ -152,7 +158,7 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
       .insertInto('products')
       .values(row)
       .onConflict((oc) =>
-        oc.column('product_url').doUpdateSet(({ ref }) => {
+        oc.column('product_url').doUpdateSet(() => {
           // Everything except the immutable identity columns. first_seen_at is
           // deliberately preserved so "new arrival" stays meaningful across runs.
           //
@@ -163,16 +169,23 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
           // updates, so a genuine image change is still noticed — see
           // migration 007.
           const { product_url: _url, ...rest } = row as Record<string, unknown>
+
           for (const k of Object.keys(rest)) {
-            if (ENRICHMENT_OWNED.has(k) || k.startsWith('v_')) delete rest[k]
+            if (ENRICHMENT_OWNED.has(k) || k.startsWith('v_')) {
+              delete rest[k]
+            }
           }
+
           return { ...rest, last_seen_at: crawledAt } as never
         }),
       )
       .execute()
 
-    if (prev) stats.updated++
-    else stats.inserted++
+    if (prev) {
+      stats.updated++
+    } else {
+      stats.inserted++
+    }
   }
 
   // --- soft delete --------------------------------------------------------
@@ -180,6 +193,7 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
 
   if (activeBefore > 0 && seenUrls.length < activeBefore * DEACTIVATION_FLOOR) {
     stats.deactivationSkipped = true
+
     return stats
   }
 
@@ -204,6 +218,7 @@ export async function upsertBrand(brand: string, rows: ProductRow[]): Promise<Up
         )`,
       )
       .executeTakeFirst()
+
     stats.deactivated = Number(res.numUpdatedRows ?? 0)
   }
 
@@ -262,7 +277,9 @@ export async function coverageReport(): Promise<Record<string, unknown>> {
         .as('fibers'),
       sql<number>`count(*) filter (where cardinality(details) > 0)`.as('details'),
       sql<number>`count(*) filter (where cardinality(image_hashes) > 0)`.as('images'),
-      sql<number>`count(*) filter (where jsonb_array_length(attribute_conflicts) > 0)`.as('conflicts'),
+      sql<number>`count(*) filter (where jsonb_array_length(attribute_conflicts) > 0)`.as(
+        'conflicts',
+      ),
       sql<number>`count(*) filter (where fibers_incomplete)`.as('fibers_incomplete'),
       sql<number>`count(*) filter (where vision_version > 0)`.as('vision_done'),
     ])

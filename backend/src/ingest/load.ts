@@ -18,18 +18,30 @@ export function latestRunDir(): string {
   if (!existsSync(OUTPUT_ROOT)) {
     throw new Error(`No output/ directory at ${OUTPUT_ROOT}. Run \`pnpm scrape:all\` first.`)
   }
+
   const dirs = readdirSync(OUTPUT_ROOT)
     .filter((d) => {
       const full = path.join(OUTPUT_ROOT, d)
-      if (!statSync(full).isDirectory()) return false
+
+      if (!statSync(full).isDirectory()) {
+        return false
+      }
+
       // `images` is the content-addressed store, not a run.
-      if (d === 'images') return false
+      if (d === 'images') {
+        return false
+      }
+
       return readdirSync(full).some((f) => f.endsWith('_products.json'))
     })
     .sort()
 
   const newest = dirs.at(-1)
-  if (!newest) throw new Error(`No run directories with *_products.json under ${OUTPUT_ROOT}`)
+
+  if (!newest) {
+    throw new Error(`No run directories with *_products.json under ${OUTPUT_ROOT}`)
+  }
+
   return path.join(OUTPUT_ROOT, newest)
 }
 
@@ -41,20 +53,29 @@ export interface BrandFile {
 
 /** Read and validate every `<brand>_products.json` in a run directory. */
 export function loadRun(runDir: string, brands?: string[]): BrandFile[] {
-  if (!existsSync(runDir)) throw new Error(`Run directory not found: ${runDir}`)
+  if (!existsSync(runDir)) {
+    throw new Error(`Run directory not found: ${runDir}`)
+  }
 
   const files = readdirSync(runDir)
     .filter((f) => f.endsWith('_products.json'))
     .sort()
 
   const out: BrandFile[] = []
+
   for (const file of files) {
     const brand = file.replace(/_products\.json$/, '').toLowerCase()
-    if (brands && brands.length > 0 && !brands.includes(brand)) continue
+
+    if (brands && brands.length > 0 && !brands.includes(brand)) {
+      continue
+    }
 
     const full = path.join(runDir, file)
     const parsed: unknown = JSON.parse(readFileSync(full, 'utf8'))
-    if (!Array.isArray(parsed)) throw new Error(`${file}: expected a JSON array`)
+
+    if (!Array.isArray(parsed)) {
+      throw new Error(`${file}: expected a JSON array`)
+    }
 
     const products = parsed.map((row, i) => validateScraped(row, `${file}[${i}]`))
 
@@ -72,7 +93,10 @@ export function loadRun(runDir: string, brands?: string[]): BrandFile[] {
   }
 
   if (out.length === 0) {
-    throw new Error(`No matching *_products.json in ${runDir}${brands ? ` for brands ${brands.join(',')}` : ''}`)
+    throw new Error(
+      `No matching *_products.json in ${runDir}${brands ? ` for brands ${brands.join(',')}` : ''}`,
+    )
   }
+
   return out
 }

@@ -1,5 +1,10 @@
 import type {
-  AuthSession, OnboardingInput, OnboardingOptions, PairItem, Profile, SearchResponse,
+  AuthSession,
+  OnboardingInput,
+  OnboardingOptions,
+  PairItem,
+  Profile,
+  SearchResponse,
 } from './types.js'
 
 /**
@@ -13,22 +18,41 @@ let currentUserId: string | null = null
 let sessionVersion = 0
 
 export const getUserId = (): string | null => currentUserId
-export const setUserId = (id: string): void => { sessionVersion++; currentUserId = id }
-export const clearUserId = (): void => { sessionVersion++; currentUserId = null }
+export const setUserId = (id: string): void => {
+  sessionVersion++
+  currentUserId = id
+}
+export const clearUserId = (): void => {
+  sessionVersion++
+  currentUserId = null
+}
 
 export async function fetchSession(): Promise<AuthSession> {
   const version = ++sessionVersion
   const session = await json<AuthSession>(await fetch('/api/auth/session', { cache: 'no-store' }))
-  if (version !== sessionVersion) throw new DOMException('Session changed', 'AbortError')
+
+  if (version !== sessionVersion) {
+    throw new DOMException('Session changed', 'AbortError')
+  }
+
   currentUserId = session.user?.id ?? null
+
   return session
 }
 
-async function authMutation(path: string, body: object = {}, method = 'POST'): Promise<void> {
+async function authMutation(
+  path: string,
+  body: object = {},
+  method: 'POST' | 'PUT' = 'POST',
+): Promise<void> {
   sessionVersion++
-  await json(await fetch(`/api/auth/${path}`, {
-    method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-  }))
+  await json(
+    await fetch(`/api/auth/${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  )
   sessionVersion++
 }
 
@@ -37,15 +61,19 @@ export async function logout(): Promise<void> {
   clearUserId()
 }
 
-export const requestEmailCode = (email: string, link: boolean): Promise<void> => authMutation('email/request', { email, link })
-export const verifyEmailCode = (code: string): Promise<void> => authMutation('email/verify', { code })
+export const requestEmailCode = (email: string, link: boolean): Promise<void> =>
+  authMutation('email/request', { email, link })
+export const verifyEmailCode = (code: string): Promise<void> =>
+  authMutation('email/verify', { code })
 export const updateName = (name: string): Promise<void> => authMutation('name', { name }, 'PUT')
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string }
+
     throw new Error(body.error ?? `Request failed (${res.status})`)
   }
+
   return (await res.json()) as T
 }
 
@@ -69,6 +97,7 @@ export async function search(
     }),
     signal: opts.signal,
   })
+
   return json<SearchResponse>(res)
 }
 
@@ -83,7 +112,9 @@ export async function createUser(input: OnboardingInput): Promise<string> {
     body: JSON.stringify(input),
   })
   const { userId } = await json<{ userId: string }>(res)
+
   setUserId(userId)
+
   return userId
 }
 
@@ -91,13 +122,17 @@ export async function fetchProfile(userId: string): Promise<Profile> {
   return json<Profile>(await fetch(`/api/users/${userId}`))
 }
 
-export async function suggestPair(userId: string, productIds: number[]): Promise<PairItem[] | null> {
+export async function suggestPair(
+  userId: string,
+  productIds: number[],
+): Promise<PairItem[] | null> {
   const res = await fetch(`/api/users/${userId}/pair`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ productIds }),
   })
   const { pair } = await json<{ pair: PairItem[] | null }>(res)
+
   return pair
 }
 
@@ -111,6 +146,7 @@ export async function recordComparison(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ winnerId, loserId }),
   })
+
   return json<{ comparisons: number; profileStable: boolean }>(res)
 }
 

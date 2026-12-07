@@ -21,7 +21,9 @@ import type { Candidate } from './repository.js'
  * candidates still reach the reranker, just behind everyone else's.
  */
 export function capBrandShare(candidates: Candidate[], window: number): Candidate[] {
-  if (candidates.length <= window) return candidates
+  if (candidates.length <= window) {
+    return candidates
+  }
 
   const perBrandCap = Math.max(1, Math.floor(window * BRAND_CAP_RATIO))
   const counts = new Map<string, number>()
@@ -30,6 +32,7 @@ export function capBrandShare(candidates: Candidate[], window: number): Candidat
 
   for (const c of candidates) {
     const n = counts.get(c.brand) ?? 0
+
     if (n < perBrandCap) {
       counts.set(c.brand, n + 1)
       kept.push(c)

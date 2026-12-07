@@ -478,9 +478,7 @@
     "id": "brand-uniqlo-heattech-high-neck",
     "query": "heattech high neck long sleeve top",
     "slice": "brand",
-    "brands": [
-      "uniqlo"
-    ],
+    "brands": ["uniqlo"],
     "judgments": [
       {
         "url": "https://www.uniqlo.com/us/en/products/E480868-000.html",
@@ -502,9 +500,7 @@
     "id": "brand-gap-denim-jacket",
     "query": "denim jacket",
     "slice": "brand",
-    "brands": [
-      "gap"
-    ],
+    "brands": ["gap"],
     "judgments": [
       {
         "url": "https://www.gap.com/browse/product.do?pid=894636002",
@@ -526,9 +522,7 @@
     "id": "brand-aritzia-halter-top",
     "query": "halter top",
     "slice": "brand",
-    "brands": [
-      "aritzia"
-    ],
+    "brands": ["aritzia"],
     "judgments": [
       {
         "url": "https://www.aritzia.com/us/en/product/honours-halter-top/134069.html",
@@ -561,9 +555,7 @@
     "id": "brand-rihoas-triangle-bikini",
     "query": "triangle bikini set",
     "slice": "brand",
-    "brands": [
-      "rihoas"
-    ],
+    "brands": ["rihoas"],
     "judgments": [
       {
         "url": "https://www.rihoas.com/products/white-halter-rhinestones-triangle-bikini-set",

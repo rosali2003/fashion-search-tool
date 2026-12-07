@@ -84,8 +84,13 @@ export const MATERIAL_TO_CATALOG: Record<string, Record<string, number>> = {
   silk: { silk: 1.0 },
   wool: { wool: 1.0, cashmere: 0.95 },
   other: {
-    polyester: 1.0, nylon: 1.0, acrylic: 1.0, acetate: 1.0,
-    viscose: 0.9, lyocell: 0.9, modal: 0.9,
+    polyester: 1.0,
+    nylon: 1.0,
+    acrylic: 1.0,
+    acetate: 1.0,
+    viscose: 0.9,
+    lyocell: 0.9,
+    modal: 0.9,
   },
 }
 
@@ -102,11 +107,13 @@ export function seedPreferenceDict(
   prior = QUESTIONNAIRE_PRIOR,
 ): Record<string, number> {
   const out: Record<string, number> = {}
+
   for (const answer of answers) {
     for (const [catalogValue, confidence] of Object.entries(map[answer] ?? {})) {
       out[catalogValue] = Math.max(out[catalogValue] ?? 0, prior * confidence)
     }
   }
+
   return out
 }
 

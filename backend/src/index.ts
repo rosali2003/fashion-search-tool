@@ -14,12 +14,14 @@ import users from './routes/users.js'
 import { describeLlm } from './llm/client.js'
 
 const app = new Hono().basePath('/api')
+
 app.use('*', protectMutations)
 
 // One structured line per request. This is the observability the daily refresh
 // and the eval harness both read from, so it stays machine-parseable.
 app.use('*', async (c, next) => {
   const started = Date.now()
+
   await next()
   console.log(
     JSON.stringify({
@@ -37,7 +39,10 @@ app.use('*', async (c, next) => {
  * unanticipated, so the client always receives JSON rather than an HTML error page.
  */
 app.onError((err, c) => {
-  console.error(JSON.stringify({ level: 'error', path: c.req.path, message: err.message, stack: err.stack }))
+  console.error(
+    JSON.stringify({ level: 'error', path: c.req.path, message: err.message, stack: err.stack }),
+  )
+
   return c.json({ error: 'Internal error' }, 500)
 })
 
@@ -53,6 +58,7 @@ app.onError((err, c) => {
 app.get('/health', async (c) => {
   try {
     await sql`select 1`.execute(db)
+
     return c.json({ ok: true, db: 'up' })
   } catch (err) {
     return c.json({ ok: false, db: 'down', error: (err as Error).message }, 503)
@@ -74,6 +80,7 @@ app.route('/users', users)
 app.route('/auth', auth)
 
 const port = Number(process.env.PORT ?? 3000)
+
 appOrigin()
 serve({ fetch: app.fetch, port })
 console.log(`Backend running on http://localhost:${port}`)

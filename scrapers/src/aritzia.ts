@@ -11,7 +11,14 @@
  */
 
 import { createBrowser, createStealthPage } from './browser.js'
-import { sleep, randomDelay, parsePrice, slugify, downloadImagesViaPage, saveProducts } from './utils.js'
+import {
+  sleep,
+  randomDelay,
+  parsePrice,
+  slugify,
+  downloadImagesViaPage,
+  saveProducts,
+} from './utils.js'
 import { FIBER_RE } from './jsonld.js'
 import type { ScrapedProduct } from './types.js'
 import type { Page } from 'playwright'
@@ -32,7 +39,11 @@ const MAX_PRODUCTS = 50
 // the same garment in five colours collapses to one entry.
 function canonicalUrl(href: string): string | null {
   const m = href.match(/\/product\/[^?#]*\/(\d+)\.html/)
-  if (!m) return null
+
+  if (!m) {
+    return null
+  }
+
   return href.split('?')[0]
 }
 
@@ -43,20 +54,29 @@ async function collectProductUrls(limit: number): Promise<string[]> {
 
   try {
     for (const path of LISTING_PATHS) {
-      if (urls.length >= limit) break
+      if (urls.length >= limit) {
+        break
+      }
+
       const listingUrl = `${BASE_URL}${path}`
+
       console.log(`Navigating to ${listingUrl}`)
 
       // Fresh context per listing — Aritzia sticky-blocks a session after its
       // first page load, so reusing one context yields links from only one
       // category.
       const page = await createStealthPage(browser)
+
       try {
-        const resp = await page.goto(listingUrl, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => null)
+        const resp = await page
+          .goto(listingUrl, { waitUntil: 'domcontentloaded', timeout: 30000 })
+          .catch(() => null)
+
         if (!resp || resp.status() >= 400) {
           console.warn(`  skipping ${path} (HTTP ${resp?.status() ?? 'error'})`)
           continue
         }
+
         await sleep(2500)
 
         for (let i = 0; i < 6; i++) {
@@ -64,19 +84,31 @@ async function collectProductUrls(limit: number): Promise<string[]> {
           await sleep(1200)
         }
 
-        const hrefs = await page.$$eval('a[href*="/product/"]', (els) =>
-          [...new Set(els.map((el) => (el as HTMLAnchorElement).href))]
-        )
+        const hrefs = await page.$$eval('a[href*="/product/"]', (els) => [
+          ...new Set(els.map((el) => (el as HTMLAnchorElement).href)),
+        ])
 
         for (const href of hrefs) {
           const canon = canonicalUrl(href)
-          if (!canon) continue
+
+          if (!canon) {
+            continue
+          }
+
           const id = canon.match(/\/(\d+)\.html/)?.[1]
-          if (!id || seen.has(id)) continue
+
+          if (!id || seen.has(id)) {
+            continue
+          }
+
           seen.add(id)
           urls.push(canon)
-          if (urls.length >= limit) break
+
+          if (urls.length >= limit) {
+            break
+          }
         }
+
         console.log(`  total unique product URLs so far: ${urls.length}`)
       } finally {
         await page.context().close()
@@ -100,8 +132,10 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
     await sleep(3000)
     const name = await page.$eval('h1', (el) => el.textContent?.trim() ?? '').catch(() => '')
+
     if (isBlockPage(name)) {
       console.warn(`  ✗ blocked (anti-bot), skipping ${url}`)
+
       return null
     }
 
@@ -111,6 +145,7 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
       .$eval('[class*="price" i], [data-testid*="price" i]', (el) => el.textContent ?? '')
       .then((text) => {
         const tokens = text.match(/\$\s*\d[\d.,]*/g)
+
         return tokens?.length ? tokens[tokens.length - 1] : ''
       })
       .then((t) => parsePrice(t))
@@ -119,8 +154,9 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     // Description — product copy block, falling back to the meta description.
     const description =
       (await page
-        .$eval('[class*="description" i], [data-testid*="description" i]', (el) =>
-          el.textContent?.trim() ?? ''
+        .$eval(
+          '[class*="description" i], [data-testid*="description" i]',
+          (el) => el.textContent?.trim() ?? '',
         )
         .catch(() => '')) ||
       (await page
@@ -130,21 +166,30 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
 
     // Material — expand the "Details" accordion, then read the composition line.
     let material: string | null = null
-    const detailsBtn = await page.$('button:has-text("Details"), button:has-text("Materials"), button:has-text("Fabric")')
+    const detailsBtn = await page.$(
+      'button:has-text("Details"), button:has-text("Materials"), button:has-text("Fabric")',
+    )
+
     if (detailsBtn) {
       await detailsBtn.click().catch(() => {})
       await sleep(1000)
     }
+
     material = await page
       .evaluate((reSource) => {
         const re = new RegExp(reSource, 'i')
+
         for (const line of document.body.innerText.split('\n')) {
           const t = line.trim()
+
           if (re.test(t) && !/off/i.test(t)) {
             // Drop a leading label like "Content:" / "Shell:" / "Fabric:".
-            return t.replace(/^(?:content|fabric|material|shell|composition)\s*:\s*/i, '').slice(0, 200)
+            return t
+              .replace(/^(?:content|fabric|material|shell|composition)\s*:\s*/i, '')
+              .slice(0, 200)
           }
         }
+
         return null
       }, FIBER_RE.source)
       .catch(() => null)
@@ -172,27 +217,42 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
 
       for (const img of imgs) {
         const src = img.currentSrc || img.src || img.getAttribute('data-src') || ''
-        if (!/assets\.aritzia\.com\/image\/upload/.test(src)) continue
+
+        if (!/assets\.aritzia\.com\/image\/upload/.test(src)) {
+          continue
+        }
+
         const clean = src.split('?')[0]
-        if (seen.has(clean)) continue
+
+        if (seen.has(clean)) {
+          continue
+        }
+
         seen.add(clean)
         // Force JPEG: Cloudinary's f_auto serves AVIF to Chrome, which would
         // mismatch the .jpg extension we save under.
         const jpg = clean.replace(/\bf_auto\b/, 'f_jpg')
-        if (pid && jpg.includes(pid)) matched.push(jpg)
-        else others.push(jpg)
+
+        if (pid && jpg.includes(pid)) {
+          matched.push(jpg)
+        } else {
+          others.push(jpg)
+        }
       }
+
       return { matched, others }
     }, productId)
 
     // Fall back rather than returning nothing, but say so — a silent fallback is
     // how this broke unnoticed the first time.
-    const imageUrls = collect.matched.length > 0
-      ? collect.matched.slice(0, 8)
-      : (console.warn(
-          `  ! no gallery image contained product id ${productId ?? '(unknown)'} — ` +
-            `falling back to ${Math.min(collect.others.length, 8)} unattributed images`,
-        ), collect.others.slice(0, 8))
+    const imageUrls =
+      collect.matched.length > 0
+        ? collect.matched.slice(0, 8)
+        : (console.warn(
+            `  ! no gallery image contained product id ${productId ?? '(unknown)'} — ` +
+              `falling back to ${Math.min(collect.others.length, 8)} unattributed images`,
+          ),
+          collect.others.slice(0, 8))
 
     const slug = slugify(name)
     const localPaths = await downloadImagesViaPage(page, imageUrls, BRAND, slug)
@@ -210,14 +270,18 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     }
   } catch (e) {
     console.warn(`  ✗ Failed to scrape ${url}: ${e}`)
+
     return null
   }
 }
 
 async function run() {
   const urls = await collectProductUrls(MAX_PRODUCTS)
+
   if (urls.length === 0) {
-    console.error('No product URLs found — Aritzia listing structure may have changed or is blocking.')
+    console.error(
+      'No product URLs found — Aritzia listing structure may have changed or is blocking.',
+    )
     process.exit(1)
   }
 
@@ -230,15 +294,20 @@ async function run() {
       // Aritzia sticky-blocks a session after its first product page, so use a
       // fresh context (new cookies/fingerprint) for each product.
       const page = await createStealthPage(browser)
+
       try {
         const product = await scrapeProductPage(page, urls[i])
+
         if (product) {
           products.push(product)
-          console.log(`  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}`)
+          console.log(
+            `  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}`,
+          )
         }
       } finally {
         await page.context().close()
       }
+
       await randomDelay(2000, 4000)
     }
   } finally {

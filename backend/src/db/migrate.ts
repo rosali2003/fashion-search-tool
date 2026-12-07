@@ -27,8 +27,13 @@ const migrator = new Migrator({
 const { error, results } = await migrator.migrateToLatest()
 
 results?.forEach((r) => {
-  if (r.status === 'Success') console.log(`migration "${r.migrationName}" ran`)
-  if (r.status === 'Error') console.error(`migration "${r.migrationName}" failed`)
+  if (r.status === 'Success') {
+    console.log(`migration "${r.migrationName}" ran`)
+  }
+
+  if (r.status === 'Error') {
+    console.error(`migration "${r.migrationName}" failed`)
+  }
 })
 
 if (error) {

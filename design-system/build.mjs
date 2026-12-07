@@ -16,12 +16,17 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const OUT = join(HERE, 'components')
+
 mkdirSync(OUT, { recursive: true })
 
 /** Product shots, inlined so a preview never depends on a running backend. */
 const IMG_DIR = process.env.IMG_DIR
+
 const img = (id) => {
-  if (!IMG_DIR) return ''
+  if (!IMG_DIR) {
+    return ''
+  }
+
   try {
     return `data:image/jpeg;base64,${readFileSync(join(IMG_DIR, `${id}.jpg`)).toString('base64')}`
   } catch {
@@ -458,7 +463,7 @@ files['onboarding/step.html'] = page({
   card: { group: 'Onboarding' },
   title: 'Question step',
   blurb:
-    'A new shopper meets this, not the search bar. One question per screen: the whole form on one page reads as a wall to escape rather than a short conversation to finish. Six steps — the plan\'s Q1–Q5 plus the body questions that feed the styling rules, without which result cards lose their fit note entirely.',
+    "A new shopper meets this, not the search bar. One question per screen: the whole form on one page reads as a wall to escape rather than a short conversation to finish. Six steps — the plan's Q1–Q5 plus the body questions that feed the styling rules, without which result cards lose their fit note entirely.",
   css: `${BTN}${TILE}
     .head{border-bottom:1px solid var(--line);padding:0 0 22px;display:flex;align-items:center;gap:18px;margin-bottom:40px}
     .wordmark{font-size:19px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;text-indent:.3em}
@@ -542,7 +547,10 @@ files['states/loading.html'] = page({
     @media (prefers-reduced-motion:reduce){.sk-img{animation:none}}
   `,
   body: `<div class="grid" aria-busy="true">${Array.from({ length: 8 })
-    .map(() => '<div><div class="sk-img"></div><div class="sk-line"></div><div class="sk-line short"></div></div>')
+    .map(
+      () =>
+        '<div><div class="sk-img"></div><div class="sk-line"></div><div class="sk-line short"></div></div>',
+    )
     .join('')}</div>`,
 })
 
@@ -569,8 +577,16 @@ files['profile/summary.html'] = page({
     <span class="profile__row"><span class="profile__k">Fabric</span>
       <span class="bar"><span class="bar__track"><span class="bar__fill" style="width:85%"></span></span>85% natural</span></span>
     <span class="profile__row"><span class="profile__k">Brands</span>
-      ${[['gap', 70], ['aritzia', 70], ['rihoas', 50], ['uniqlo', 50]]
-        .map(([b, s]) => `<span class="bar">${b}<span class="bar__track"><span class="bar__fill" style="width:${s}%"></span></span></span>`)
+      ${[
+        ['gap', 70],
+        ['aritzia', 70],
+        ['rihoas', 50],
+        ['uniqlo', 50],
+      ]
+        .map(
+          ([b, s]) =>
+            `<span class="bar">${b}<span class="bar__track"><span class="bar__fill" style="width:${s}%"></span></span></span>`,
+        )
         .join('')}</span>
     <span class="profile__row"><span class="profile__k">Learned</span><span>linen · cotton</span></span>
     <span class="profile__row u-num"><span class="profile__k">Comparisons</span><span>4 of 20</span></span>
@@ -598,7 +614,10 @@ files['profile/compare.html'] = page({
     <h3>Which of these fits your vibe better?</h3>
     <p class="sub">4 of 20 comparisons. Each one sharpens your rankings.</p>
     <div class="compare__pair">
-      ${[[1845, 'Gap', 'Denim Pleated Mini Shirtdress', '$44.00 · 100% cotton'], [24, 'Aritzia', 'Original Contour Optimum Halter Top', '$38.40 · 94% nylon']]
+      ${[
+        [1845, 'Gap', 'Denim Pleated Mini Shirtdress', '$44.00 · 100% cotton'],
+        [24, 'Aritzia', 'Original Contour Optimum Halter Top', '$38.40 · 94% nylon'],
+      ]
         .map(
           ([id, b, n, p]) =>
             `<button class="compare__opt">${img(id) ? `<img src="${img(id)}" alt="">` : ''}<div class="compare__meta"><div class="b">${b}</div><div class="n">${n}</div><div class="n u-num">${p}</div></div></button>`,
@@ -610,10 +629,13 @@ files['profile/compare.html'] = page({
 })
 
 let n = 0
+
 for (const [path, html] of Object.entries(files)) {
   const full = join(OUT, path)
+
   mkdirSync(dirname(full), { recursive: true })
   writeFileSync(full, html)
   n++
 }
+
 console.log(`wrote ${n} previews to ${OUT}`)

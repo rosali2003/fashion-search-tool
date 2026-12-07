@@ -50,38 +50,67 @@ export interface ModelSpec {
 export const MODELS: Record<string, ModelSpec> = {
   // ── Anthropic ──────────────────────────────────────────────────────────────
   'claude-haiku-4-5-20251001': {
-    provider: 'anthropic', inputPerMtok: 1.0, outputPerMtok: 5.0,
-    vision: true, supportsTemperature: true,
+    provider: 'anthropic',
+    inputPerMtok: 1.0,
+    outputPerMtok: 5.0,
+    vision: true,
+    supportsTemperature: true,
   },
   'claude-sonnet-5': {
-    provider: 'anthropic', inputPerMtok: 3.0, outputPerMtok: 15.0,
-    vision: true, supportsTemperature: true,
+    provider: 'anthropic',
+    inputPerMtok: 3.0,
+    outputPerMtok: 15.0,
+    vision: true,
+    supportsTemperature: true,
   },
   'claude-opus-5': {
-    provider: 'anthropic', inputPerMtok: 15.0, outputPerMtok: 75.0,
-    vision: true, supportsTemperature: true,
+    provider: 'anthropic',
+    inputPerMtok: 15.0,
+    outputPerMtok: 75.0,
+    vision: true,
+    supportsTemperature: true,
   },
 
   // ── OpenAI ─────────────────────────────────────────────────────────────────
   'gpt-5-nano': {
-    provider: 'openai', inputPerMtok: 0.05, outputPerMtok: 0.40,
-    vision: true, supportsTemperature: false, reasoningEffort: 'minimal',
+    provider: 'openai',
+    inputPerMtok: 0.05,
+    outputPerMtok: 0.4,
+    vision: true,
+    supportsTemperature: false,
+    reasoningEffort: 'minimal',
   },
   'gpt-5-mini': {
-    provider: 'openai', inputPerMtok: 0.25, outputPerMtok: 2.00,
-    vision: true, supportsTemperature: false, reasoningEffort: 'minimal',
+    provider: 'openai',
+    inputPerMtok: 0.25,
+    outputPerMtok: 2.0,
+    vision: true,
+    supportsTemperature: false,
+    reasoningEffort: 'minimal',
   },
   'gpt-5.4-nano': {
-    provider: 'openai', inputPerMtok: 0.20, outputPerMtok: 1.25,
-    vision: true, supportsTemperature: false, reasoningEffort: 'minimal',
+    provider: 'openai',
+    inputPerMtok: 0.2,
+    outputPerMtok: 1.25,
+    vision: true,
+    supportsTemperature: false,
+    reasoningEffort: 'minimal',
   },
   'gpt-5.4-mini': {
-    provider: 'openai', inputPerMtok: 0.75, outputPerMtok: 4.50,
-    vision: true, supportsTemperature: false, reasoningEffort: 'minimal',
+    provider: 'openai',
+    inputPerMtok: 0.75,
+    outputPerMtok: 4.5,
+    vision: true,
+    supportsTemperature: false,
+    reasoningEffort: 'minimal',
   },
   'gpt-5': {
-    provider: 'openai', inputPerMtok: 1.25, outputPerMtok: 10.00,
-    vision: true, supportsTemperature: false, reasoningEffort: 'minimal',
+    provider: 'openai',
+    inputPerMtok: 1.25,
+    outputPerMtok: 10.0,
+    vision: true,
+    supportsTemperature: false,
+    reasoningEffort: 'minimal',
   },
 }
 
@@ -141,26 +170,40 @@ const STAGE_DEFAULTS: Partial<Record<Stage, string>> = {
 export function modelForStage(stage: Stage): string {
   const envKey = `INK_MODEL_${stage.toUpperCase()}`
   const explicit = process.env[envKey]?.trim()
-  if (explicit && MODELS[explicit]) return explicit
+
+  if (explicit && MODELS[explicit]) {
+    return explicit
+  }
+
   if (explicit) {
     console.warn(
-      JSON.stringify({ level: 'warn', message: `${envKey}="${explicit}" is not in the registry; ignoring` }),
+      JSON.stringify({
+        level: 'warn',
+        message: `${envKey}="${explicit}" is not in the registry; ignoring`,
+      }),
     )
   }
+
   // A stage default only applies when the operator has not pinned INK_MODEL to a
   // different provider — mixing providers silently would be surprising.
   const base = activeModel()
   const preferred = STAGE_DEFAULTS[stage]
+
   if (preferred && MODELS[preferred] && MODELS[preferred].provider === specFor(base).provider) {
     return preferred
   }
+
   return base
 }
 
 /** Override with INK_MODEL. Falls back to the default when unset or unknown. */
 export function activeModel(): string {
   const requested = process.env.INK_MODEL?.trim()
-  if (!requested) return DEFAULT_MODEL
+
+  if (!requested) {
+    return DEFAULT_MODEL
+  }
+
   if (!MODELS[requested]) {
     console.warn(
       JSON.stringify({
@@ -169,14 +212,20 @@ export function activeModel(): string {
         known: Object.keys(MODELS),
       }),
     )
+
     return DEFAULT_MODEL
   }
+
   return requested
 }
 
 export function specFor(model: string): ModelSpec {
   const spec = MODELS[model]
-  if (!spec) throw new Error(`Unknown model "${model}". Add it to MODELS in llm/models.ts.`)
+
+  if (!spec) {
+    throw new Error(`Unknown model "${model}". Add it to MODELS in llm/models.ts.`)
+  }
+
   return spec
 }
 

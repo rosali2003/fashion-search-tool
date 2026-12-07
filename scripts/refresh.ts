@@ -53,17 +53,23 @@ interface StageResult {
 
 function run(stage: string, cmd: string, args: string[]): Promise<StageResult> {
   const started = Date.now()
+
   return new Promise((resolve) => {
     const child = spawn(cmd, args, { cwd: REPO_ROOT, shell: false })
     let out = ''
 
     const capture = (chunk: Buffer) => {
       const text = chunk.toString()
+
       out += text
       process.stdout.write(text)
+
       // Keep memory bounded on a long scrape.
-      if (out.length > 20_000) out = out.slice(-20_000)
+      if (out.length > 20_000) {
+        out = out.slice(-20_000)
+      }
     }
+
     child.stdout.on('data', capture)
     child.stderr.on('data', capture)
 
@@ -87,7 +93,11 @@ function parseIngest(tail: string): Record<string, number> {
   const m = tail.match(
     /seen (\d+)\s+inserted (\d+)\s+updated (\d+)\s+unchanged (\d+)\s+deactivated (\d+)/,
   )
-  if (!m) return {}
+
+  if (!m) {
+    return {}
+  }
+
   return {
     seen: Number(m[1]),
     inserted: Number(m[2]),
@@ -100,6 +110,7 @@ function parseIngest(tail: string): Record<string, number> {
 function parseEnrich(tail: string): Record<string, number> {
   const calls = tail.match(/(\d+) calls/)
   const cost = tail.match(/\$([\d.]+)/)
+
   return {
     llm_calls: calls ? Number(calls[1]) : 0,
     cost_usd: cost ? Number(cost[1]) : 0,
@@ -123,6 +134,7 @@ async function main(): Promise<void> {
   // argument list. If it cannot answer (database down), scraping is skipped
   // rather than guessed at: ingest will fail on the same outage and surface it.
   let due: string[] | null = null
+
   if (!has('--no-scrape')) {
     if (has('--force')) {
       console.log('— brands: --force, scraping all —')
@@ -135,6 +147,7 @@ async function main(): Promise<void> {
         console.log(`— brands due: ${due.length ? due.join(', ') : 'none'} —`)
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
+
         stages.push({ stage: 'due', ok: false, ms: 0, code: null, tail: msg.slice(0, 900) })
         console.error(`could not determine due brands: ${msg}`)
       }
@@ -146,11 +159,13 @@ async function main(): Promise<void> {
   // are inside their window. Ingest still runs below so a run directory whose
   // ingest failed last time is picked up without waiting for the next crawl.
   const scrapeWanted = !has('--no-scrape') && !dryRun && !stages.some((s) => s.stage === 'due')
+
   if (scrapeWanted && (due === null || due.length > 0)) {
     console.log('\n— scraping —')
     // pnpm forwards a bare `--` to the script, and run.ts would reject it as an
     // unknown brand, so only add the separator when there are brands to pass.
     const scrapeArgs = due && due.length > 0 ? ['scrape:all', '--', ...due] : ['scrape:all']
+
     stages.push(await run('scrape', 'pnpm', scrapeArgs))
   }
 
@@ -160,21 +175,31 @@ async function main(): Promise<void> {
   // the catalog from a half-blocked run.
   console.log('\n— ingesting —')
   const ingestArgs = ['--filter', 'backend', 'ingest', '--', '--report']
-  if (dryRun) ingestArgs.push('--dry-run')
+
+  if (dryRun) {
+    ingestArgs.push('--dry-run')
+  }
+
   stages.push(await run('ingest', 'pnpm', ingestArgs))
 
   // --- enrich -----------------------------------------------------------
   if (!has('--no-enrich')) {
     console.log('\n— enriching —')
     const enrichArgs = ['--filter', 'backend', 'enrich']
-    if (dryRun) enrichArgs.push('--', '--dry-run')
+
+    if (dryRun) {
+      enrichArgs.push('--', '--dry-run')
+    }
+
     const res = await run('enrich', 'pnpm', enrichArgs)
+
     // A missing API key is an expected state, not a failure: the catalog stays
     // searchable from deterministic extraction alone.
     if (!res.ok && /ANTHROPIC_API_KEY is not set/.test(res.tail)) {
       console.log('  (no API key — skipping enrichment, search still works)')
       res.ok = true
     }
+
     stages.push(res)
   }
 
@@ -197,14 +222,20 @@ async function main(): Promise<void> {
   appendFileSync(LOG, `${JSON.stringify(summary)}\n`)
 
   console.log('\n— summary —')
+
   for (const s of stages) {
     console.log(`  ${s.ok ? 'ok  ' : 'FAIL'} ${s.stage.padEnd(8)} ${(s.ms / 1000).toFixed(1)}s`)
   }
+
   console.log(`  logged to ${path.relative(REPO_ROOT, LOG)}`)
 
   if (!summary.ok) {
     console.error('\nrefresh failed:')
-    for (const f of summary.failures) console.error(`  ${f.stage}: ${f.tail}`)
+
+    for (const f of summary.failures) {
+      console.error(`  ${f.stage}: ${f.tail}`)
+    }
+
     process.exitCode = 1
   }
 }

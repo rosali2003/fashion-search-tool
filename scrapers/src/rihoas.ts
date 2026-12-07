@@ -28,7 +28,12 @@ interface ShopifyProduct {
   vendor: string
   product_type: string
   tags: string[]
-  variants: Array<{ price: string; option1?: string | null; option2?: string | null; available?: boolean }>
+  variants: Array<{
+    price: string
+    option1?: string | null
+    option2?: string | null
+    available?: boolean
+  }>
   /** Shopify option sets, e.g. [{ name: 'Size', values: ['S','M','L'] }]. */
   options?: Array<{ name: string; values: string[] }>
   images: ShopifyImage[]
@@ -39,7 +44,10 @@ interface ShopifyResponse {
 }
 
 function stripHtml(html: string): string {
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function extractMaterial(body: string): string | null {
@@ -48,20 +56,37 @@ function extractMaterial(body: string): string | null {
   // flattening everything first (which makes a greedy regex run on forever).
   const lines = body
     .split(/<\/?(?:p|li|br|div)[^>]*>/i)
-    .map((l) => stripHtml(l).replace(/^[-•\s]+/, '').trim())
+    .map((l) =>
+      stripHtml(l)
+        .replace(/^[-•\s]+/, '')
+        .trim(),
+    )
     .filter(Boolean)
 
   // Prefer a real composition line (contains a % and a fibre keyword like
   // "Fabric:" / "Material:" / "Composition:"). Fall back to any such label.
   const labelRe = /^(?:fabric|material|composition)\s*:/i
   const composition = lines.find((l) => labelRe.test(l) && /\d+%/.test(l))
-  if (composition) return composition.replace(labelRe, '').trim()
+
+  if (composition) {
+    return composition.replace(labelRe, '').trim()
+  }
 
   const labelled = lines.find((l) => labelRe.test(l))
-  if (labelled) return labelled.replace(labelRe, '').trim()
+
+  if (labelled) {
+    return labelled.replace(labelRe, '').trim()
+  }
 
   // Last resort: any line that lists a fibre percentage (e.g. "Polyester 95%").
-  const pct = lines.find((l) => /\d+%/.test(l) && /cotton|polyester|polyamide|spandex|elastane|nylon|wool|linen|viscose|rayon|silk|acrylic/i.test(l))
+  const pct = lines.find(
+    (l) =>
+      /\d+%/.test(l) &&
+      /cotton|polyester|polyamide|spandex|elastane|nylon|wool|linen|viscose|rayon|silk|acrylic/i.test(
+        l,
+      ),
+  )
+
   return pct ?? null
 }
 
@@ -81,16 +106,24 @@ async function scrapeViaShopifyApi(maxProducts: number): Promise<ScrapedProduct[
           Accept: 'application/json',
         },
       })
-      if (!res.ok) return null  // not a Shopify store or API disabled
+
+      if (!res.ok) {
+        return null
+      } // not a Shopify store or API disabled
+
       data = (await res.json()) as ShopifyResponse
     } catch {
       return null
     }
 
-    if (!data.products?.length) break
+    if (!data.products?.length) {
+      break
+    }
 
     for (const item of data.products) {
-      if (allProducts.length >= maxProducts) break
+      if (allProducts.length >= maxProducts) {
+        break
+      }
 
       const productUrl = `${BASE_URL}/products/${item.handle}`
       const priceStr = item.variants[0]?.price ?? ''
@@ -111,6 +144,7 @@ async function scrapeViaShopifyApi(maxProducts: number): Promise<ScrapedProduct[
         : normalizeSizes(item.variants.flatMap((v) => [v.option1, v.option2]))
 
       const slug = item.handle
+
       console.log(`  Processing: ${item.title} (${imageUrls.length} images)`)
       const localPaths = await downloadImages(imageUrls, BRAND, slug, productUrl)
 
@@ -128,7 +162,10 @@ async function scrapeViaShopifyApi(maxProducts: number): Promise<ScrapedProduct[
       })
     }
 
-    if (data.products.length < limit) break
+    if (data.products.length < limit) {
+      break
+    }
+
     page++
   }
 
@@ -151,13 +188,16 @@ async function collectProductUrlsPlaywright(limit: number): Promise<string[]> {
       await sleep(1200)
     }
 
-    const hrefs = await page.$$eval('a[href*="/products/"]', (els) =>
-      [...new Set(els.map((el) => (el as HTMLAnchorElement).href))]
-    )
+    const hrefs = await page.$$eval('a[href*="/products/"]', (els) => [
+      ...new Set(els.map((el) => (el as HTMLAnchorElement).href)),
+    ])
 
     for (const href of hrefs) {
       urls.push(href)
-      if (urls.length >= limit) break
+
+      if (urls.length >= limit) {
+        break
+      }
     }
   } finally {
     await browser.close()
@@ -168,7 +208,7 @@ async function collectProductUrlsPlaywright(limit: number): Promise<string[]> {
 
 async function scrapeProductPagePlaywright(
   page: Awaited<ReturnType<typeof createStealthPage>>,
-  url: string
+  url: string,
 ): Promise<ScrapedProduct | null> {
   try {
     await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 })
@@ -177,15 +217,19 @@ async function scrapeProductPagePlaywright(
     const name = await page
       .$eval('h1, .product__title, .product-title', (el) => el.textContent?.trim() ?? '')
       .catch(() => '')
-    if (!name) return null
+
+    if (!name) {
+      return null
+    }
 
     const priceText = await page
       .$eval('.price, .product__price, [class*="price"]', (el) => el.textContent?.trim() ?? '')
       .catch(() => '')
 
     const description = await page
-      .$eval('.product__description, .product-description, [class*="description"]', (el) =>
-        el.textContent?.trim() ?? ''
+      .$eval(
+        '.product__description, .product-description, [class*="description"]',
+        (el) => el.textContent?.trim() ?? '',
       )
       .catch(() => null)
 
@@ -195,41 +239,54 @@ async function scrapeProductPagePlaywright(
     const imageUrls: string[] = await page.evaluate(() => {
       const imgs = Array.from(
         document.querySelectorAll<HTMLImageElement>(
-          '.product-media-gallery img, .product__media img, [class*="gallery"] img, [class*="carousel"] img'
-        )
+          '.product-media-gallery img, .product__media img, [class*="gallery"] img, [class*="carousel"] img',
+        ),
       )
       const seen = new Set<string>()
       const result: string[] = []
+
       for (const img of imgs) {
         const src = img.dataset.src || img.dataset.lazySrc || img.src || ''
-        if (!src || src.includes('svg')) continue
+
+        if (!src || src.includes('svg')) {
+          continue
+        }
+
         // Use srcset largest variant if available
         const srcset = img.srcset
-        const candidate = srcset
-          ? srcset.split(',').pop()?.trim().split(' ')[0] ?? src
-          : src
+        const candidate = srcset ? (srcset.split(',').pop()?.trim().split(' ')[0] ?? src) : src
         const clean = candidate.split('?')[0]
+
         if (!seen.has(clean)) {
           seen.add(clean)
           result.push(candidate)
         }
       }
+
       return result
     })
 
     // Swipe to next carousel image if only 1 found
     if (imageUrls.length < 2) {
       const next = await page.$('[aria-label*="next" i], .slider__next, [class*="next-slide"]')
+
       if (next) {
         await next.click()
         await sleep(700)
         const more = await page.evaluate(() =>
-          Array.from(document.querySelectorAll<HTMLImageElement>('[class*="gallery"] img, [class*="carousel"] img'))
-            .map(img => img.dataset.src || img.src || '')
-            .filter(s => s && !s.includes('svg'))
+          Array.from(
+            document.querySelectorAll<HTMLImageElement>(
+              '[class*="gallery"] img, [class*="carousel"] img',
+            ),
+          )
+            .map((img) => img.dataset.src || img.src || '')
+            .filter((s) => s && !s.includes('svg')),
         )
+
         for (const u of more) {
-          if (!imageUrls.some(x => x.split('?')[0] === u.split('?')[0])) imageUrls.push(u)
+          if (!imageUrls.some((x) => x.split('?')[0] === u.split('?')[0])) {
+            imageUrls.push(u)
+          }
         }
       }
     }
@@ -250,6 +307,7 @@ async function scrapeProductPagePlaywright(
     }
   } catch (e) {
     console.warn(`  ✗ Failed: ${url}: ${e}`)
+
     return null
   }
 }
@@ -267,6 +325,7 @@ async function run() {
   } else {
     console.log('Shopify API unavailable — falling back to Playwright...')
     const urls = await collectProductUrlsPlaywright(MAX_PRODUCTS)
+
     if (urls.length === 0) {
       console.error('No product URLs found.')
       process.exit(1)
@@ -274,16 +333,19 @@ async function run() {
 
     const browser = await createBrowser()
     const page = await createStealthPage(browser)
+
     products = []
 
     try {
       for (let i = 0; i < urls.length; i++) {
         console.log(`\n[${i + 1}/${urls.length}] ${urls[i]}`)
         const product = await scrapeProductPagePlaywright(page, urls[i])
+
         if (product) {
           products.push(product)
           console.log(`  ✓ ${product.name} — ${product.image_urls.length} images`)
         }
+
         await randomDelay(1000, 2500)
       }
     } finally {

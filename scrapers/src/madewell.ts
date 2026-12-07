@@ -48,8 +48,13 @@ interface ProductId {
 
 function parseProductUrl(href: string): ProductId | null {
   const m = href.match(PRODUCT_URL_RE)
-  if (!m) return null
+
+  if (!m) {
+    return null
+  }
+
   const ccode = href.match(/[?&]ccode=([A-Z0-9]+)/i)?.[1] ?? null
+
   return { style: m[1], ccode }
 }
 
@@ -60,19 +65,26 @@ async function collectProductUrls(limit: number): Promise<string[]> {
 
   try {
     for (const path of LISTING_PATHS) {
-      if (urls.length >= limit) break
+      if (urls.length >= limit) {
+        break
+      }
+
       const listingUrl = `${BASE_URL}${path}`
+
       console.log(`Navigating to ${listingUrl}`)
 
       const page = await createStealthPage(browser)
+
       try {
         const resp = await page
           .goto(listingUrl, { waitUntil: 'domcontentloaded', timeout: 45000 })
           .catch(() => null)
+
         if (!resp || resp.status() >= 400) {
           console.warn(`  skipping ${path} (HTTP ${resp?.status() ?? 'error'})`)
           continue
         }
+
         await sleep(4000)
 
         for (let i = 0; i < 6; i++) {
@@ -80,23 +92,36 @@ async function collectProductUrls(limit: number): Promise<string[]> {
           await sleep(1200)
         }
 
-        const hrefs = await page.$$eval('a[href]', (els) =>
-          [...new Set(els.map((el) => (el as HTMLAnchorElement).href))]
-        )
+        const hrefs = await page.$$eval('a[href]', (els) => [
+          ...new Set(els.map((el) => (el as HTMLAnchorElement).href)),
+        ])
 
         for (const href of hrefs) {
           const id = parseProductUrl(href)
-          if (!id) continue
+
+          if (!id) {
+            continue
+          }
+
           const key = `${id.style}:${id.ccode ?? ''}`
-          if (seen.has(key)) continue
+
+          if (seen.has(key)) {
+            continue
+          }
+
           seen.add(key)
           urls.push(href)
-          if (urls.length >= limit) break
+
+          if (urls.length >= limit) {
+            break
+          }
         }
+
         console.log(`  total unique product URLs so far: ${urls.length}`)
       } finally {
         await page.context().close()
       }
+
       await randomDelay(1500, 3000)
     }
   } finally {
@@ -121,15 +146,25 @@ async function collectProductUrls(limit: number): Promise<string[]> {
  */
 function readSizes(ld: JsonLdProduct | null): string[] {
   const groups: JsonLdProduct[] = [ld?.isVariantOf, ld].filter(Boolean) as JsonLdProduct[]
+
   for (const g of groups) {
     const variants = g.hasVariant
+
     if (variants?.length) {
       const sizes = normalizeSizes(variants.map((v) => v.size ?? null))
-      if (sizes.length) return sizes
+
+      if (sizes.length) {
+        return sizes
+      }
     }
+
     const offerSizes = normalizeSizes(offerList(g.offers).map((o) => o.size ?? null))
-    if (offerSizes.length) return offerSizes
+
+    if (offerSizes.length) {
+      return offerSizes
+    }
   }
+
   return []
 }
 
@@ -147,7 +182,8 @@ function readSizes(ld: JsonLdProduct | null): string[] {
  *     questionnaire asks for height. This is the first real source of that.
  *   - Garment measurements, e.g. `10 5/8" rise, 21 3/4" leg opening, 30" inseam`.
  */
-const MEASUREMENT_RE = /\d+(?:\s+\d+\/\d+)?"\s*(?:rise|inseam|leg opening|length|bust|waist|hip)[^.\n]{0,80}/i
+const MEASUREMENT_RE =
+  /\d+(?:\s+\d+\/\d+)?"\s*(?:rise|inseam|leg opening|length|bust|waist|hip)[^.\n]{0,80}/i
 
 /**
  * Length options must be read from the buy panel only, NOT the whole page.
@@ -161,7 +197,11 @@ const MEASUREMENT_RE = /\d+(?:\s+\d+\/\d+)?"\s*(?:rise|inseam|leg opening|length
  */
 function lengthsFromPanel(text: string): string[] {
   const end = text.search(/Size Chart|ADD TO BAG/i)
-  if (end < 0) return []
+
+  if (end < 0) {
+    return []
+  }
+
   const panel = text.slice(Math.max(0, end - 300), end)
 
   return [
@@ -172,7 +212,7 @@ function lengthsFromPanel(text: string): string[] {
         // Uppercase only: the buy panel renders STANDARD / SHORT / TALL, while
         // the navigation renders them title-cased.
         .filter((l) => /^(STANDARD|SHORT|TALL|PETITE|PLUS)$/.test(l))
-        .map((l) => l[0] + l.slice(1).toLowerCase())
+        .map((l) => l[0] + l.slice(1).toLowerCase()),
     ),
   ]
 }
@@ -181,10 +221,16 @@ function fitNotesFrom(text: string): string | null {
   const notes: string[] = []
 
   const lengths = lengthsFromPanel(text)
-  if (lengths.length > 0) notes.push(`Available lengths: ${lengths.join(', ')}.`)
+
+  if (lengths.length > 0) {
+    notes.push(`Available lengths: ${lengths.join(', ')}.`)
+  }
 
   const measurement = text.match(MEASUREMENT_RE)
-  if (measurement) notes.push(measurement[0].trim())
+
+  if (measurement) {
+    notes.push(measurement[0].trim())
+  }
 
   return notes.length > 0 ? notes.join(' ').slice(0, 400) : null
 }
@@ -205,33 +251,45 @@ function upscale(url: string): string {
  * tracking pixel carries the style code in a query parameter and passes a naive
  * `includes(style)` test.
  */
-async function collectImages(page: Page, ld: JsonLdProduct | null, style: string): Promise<string[]> {
+async function collectImages(
+  page: Page,
+  ld: JsonLdProduct | null,
+  style: string,
+): Promise<string[]> {
   const fromLd = (Array.isArray(ld?.image) ? ld.image : ld?.image ? [ld.image] : []).filter(Boolean)
-  if (fromLd.length > 0) return [...new Set(fromLd.map(upscale))].slice(0, 8)
+
+  if (fromLd.length > 0) {
+    return [...new Set(fromLd.map(upscale))].slice(0, 8)
+  }
 
   console.warn('  ! no JSON-LD gallery — falling back to DOM images')
   const fromDom = await page
     .evaluate(
       ({ style }) =>
-        [...new Set([...document.querySelectorAll('img')].map((i) => i.currentSrc || i.src))].filter(
-          (src) => {
-            if (!src) return false
-            let u: URL
-            try {
-              u = new URL(src)
-            } catch {
-              return false
-            }
-            // Host- and path-scoped, so a tracker carrying the style code in a
-            // query string cannot masquerade as a product photo.
-            return (
-              u.hostname === 'www.madewell.com' &&
-              u.pathname.startsWith('/images/') &&
-              u.pathname.toUpperCase().includes(style.toUpperCase())
-            )
+        [
+          ...new Set([...document.querySelectorAll('img')].map((i) => i.currentSrc || i.src)),
+        ].filter((src) => {
+          if (!src) {
+            return false
           }
-        ),
-      { style }
+
+          let u: URL
+
+          try {
+            u = new URL(src)
+          } catch {
+            return false
+          }
+
+          // Host- and path-scoped, so a tracker carrying the style code in a
+          // query string cannot masquerade as a product photo.
+          return (
+            u.hostname === 'www.madewell.com' &&
+            u.pathname.startsWith('/images/') &&
+            u.pathname.toUpperCase().includes(style.toUpperCase())
+          )
+        }),
+      { style },
     )
     .catch(() => [] as string[])
 
@@ -242,22 +300,28 @@ async function collectImages(page: Page, ld: JsonLdProduct | null, style: string
 
 async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduct | null> {
   const id = parseProductUrl(url)
-  if (!id) return null
+
+  if (!id) {
+    return null
+  }
 
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 })
     await sleep(4000)
 
     const ldBlocks = await page.$$eval('script[type="application/ld+json"]', (els) =>
-      els.map((el) => el.textContent ?? '')
+      els.map((el) => el.textContent ?? ''),
     )
     const ld = readJsonLd(ldBlocks, 'Product')
 
     const name = decodeEntities(
-      ld?.name?.trim() || (await page.$eval('h1', (el) => el.textContent?.trim() ?? '').catch(() => ''))
+      ld?.name?.trim() ||
+        (await page.$eval('h1', (el) => el.textContent?.trim() ?? '').catch(() => '')),
     ).trim()
+
     if (!name) {
       console.warn('  ✗ no product name — likely an Akamai block page')
+
       return null
     }
 
@@ -281,8 +345,10 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
 
     const style = ld?.sku ?? id.style
     const imageUrls = await collectImages(page, ld, style)
+
     if (imageUrls.length === 0) {
       console.warn('  ✗ no product images found — skipping')
+
       return null
     }
 
@@ -308,6 +374,7 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     }
   } catch (e) {
     console.warn(`  ✗ Failed to scrape ${url}: ${e}`)
+
     return null
   }
 }
@@ -317,8 +384,11 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
 async function run() {
   console.log('Madewell scraper starting (Playwright + JSON-LD mode)...')
   const urls = await collectProductUrls(MAX_PRODUCTS)
+
   if (urls.length === 0) {
-    console.error('No product URLs found — Madewell listing structure may have changed or Akamai is blocking.')
+    console.error(
+      'No product URLs found — Madewell listing structure may have changed or Akamai is blocking.',
+    )
     process.exit(1)
   }
 
@@ -329,18 +399,21 @@ async function run() {
     for (let i = 0; i < urls.length; i++) {
       console.log(`\n[${i + 1}/${urls.length}] ${urls[i]}`)
       const page = await createStealthPage(browser)
+
       try {
         const product = await scrapeProductPage(page, urls[i])
+
         if (product) {
           products.push(product)
           console.log(
             `  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}` +
-              `, fit: ${product.fit_notes ?? 'n/a'}`
+              `, fit: ${product.fit_notes ?? 'n/a'}`,
           )
         }
       } finally {
         await page.context().close()
       }
+
       await randomDelay(2000, 4000)
     }
   } finally {

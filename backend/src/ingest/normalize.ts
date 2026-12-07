@@ -5,7 +5,10 @@ import type { ScrapedProduct } from './types.js'
 import { ingestImages, imageSetHash } from './images.js'
 import { parseMaterial } from '../normalize/material.js'
 import {
-  cleanDescription, extractVendorSku, normalizeProductUrl, splitNameVariant,
+  cleanDescription,
+  extractVendorSku,
+  normalizeProductUrl,
+  splitNameVariant,
 } from '../normalize/text.js'
 import { applyRules, applyGapBlocks, patternFromVariant, KNOWN_COLORS } from '../normalize/rules.js'
 import { extractRihoasAttributes, colorFromRihoasName } from '../normalize/rihoas.js'
@@ -30,9 +33,15 @@ export function contentHash(p: ScrapedProduct): string {
   return createHash('sha256')
     .update(
       JSON.stringify([
-        p.name, p.description, p.material, p.price_cents,
-        p.image_urls, p.size_range ?? null, p.model_height_cm ?? null,
-        p.model_size ?? null, p.fit_notes ?? null,
+        p.name,
+        p.description,
+        p.material,
+        p.price_cents,
+        p.image_urls,
+        p.size_range ?? null,
+        p.model_height_cm ?? null,
+        p.model_size ?? null,
+        p.fit_notes ?? null,
       ]),
     )
     .digest('hex')
@@ -87,13 +96,17 @@ export function normalizeProduct(
 
   // Gap states fit and rise in structured blocks, which beat the same words
   // appearing in prose.
-  if (brand === 'gap') Object.assign(textAttrs, applyGapBlocks(p.description))
+  if (brand === 'gap') {
+    Object.assign(textAttrs, applyGapBlocks(p.description))
+  }
 
   // Rihoas publishes a key-value attribute block: authoritative, and free.
   let rihoasWaistPosition: string | null = null
   let rihoasShoulder: string | null = null
+
   if (brand === 'rihoas' && p.description) {
     const rk = extractRihoasAttributes(p.description)
+
     textAttrs.silhouette = rk.silhouette ?? textAttrs.silhouette
     textAttrs.neckline = rk.neckline ?? textAttrs.neckline
     textAttrs.sleeve_length = rk.sleeve_length ?? textAttrs.sleeve_length
@@ -110,17 +123,21 @@ export function normalizeProduct(
     rihoasShoulder = rk.v_shoulder_treatment
 
     const c = colorFromRihoasName(p.name, KNOWN_COLORS)
-    if (c) textAttrs.colors = [...new Set([c, ...textAttrs.colors])]
+
+    if (c) {
+      textAttrs.colors = [...new Set([c, ...textAttrs.colors])]
+    }
   }
 
   // Uniqlo puts the colourway after a pipe in the name.
   if (variant) {
     textAttrs.pattern = patternFromVariant(variant) ?? textAttrs.pattern
   }
+
   // Uniqlo also brackets colourways inside the material string.
   if (material.colors.length) {
-    const mapped = material.colors
-      .flatMap((c) => (KNOWN_COLORS.includes(c) ? [c] : []))
+    const mapped = material.colors.flatMap((c) => (KNOWN_COLORS.includes(c) ? [c] : []))
+
     textAttrs.colors = [...new Set([...textAttrs.colors, ...mapped])]
   }
 
@@ -146,6 +163,7 @@ export function normalizeProduct(
   const resolved = resolveAttributes(safe, null)
 
   const img = ingestImages(p.local_image_paths)
+
   stats.imagesLinked += img.linked
   stats.imagesMissing += img.missing
 
@@ -156,7 +174,7 @@ export function normalizeProduct(
     description_clean: bodyText,
     material_clean: material.clean,
     fiber_names: material.fiberNames,
-    fabric: [...new Set([...material.fabric])],
+    fabric: [...new Set(material.fabric)],
     resolved,
     vision: null,
     size_range: p.size_range ?? [],

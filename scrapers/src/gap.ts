@@ -38,16 +38,23 @@ async function collectProductUrls(limit: number): Promise<string[]> {
     }
 
     const hrefs = await page.$$eval('a[href*="product.do?pid="]', (els) =>
-      els.map((el) => (el as HTMLAnchorElement).href)
+      els.map((el) => (el as HTMLAnchorElement).href),
     )
 
     for (const href of hrefs) {
       // Canonicalise to just the pid so tracking params / colour links collapse.
       const pid = href.match(/pid=(\d+)/)?.[1]
-      if (!pid || seen.has(pid)) continue
+
+      if (!pid || seen.has(pid)) {
+        continue
+      }
+
       seen.add(pid)
       urls.push(`${BASE_URL}/browse/product.do?pid=${pid}`)
-      if (urls.length >= limit) break
+
+      if (urls.length >= limit) {
+        break
+      }
     }
 
     console.log(`Found ${urls.length} product URLs`)
@@ -64,12 +71,17 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     await sleep(3000)
 
     const ldBlocks = await page.$$eval('script[type="application/ld+json"]', (els) =>
-      els.map((el) => el.textContent ?? '')
+      els.map((el) => el.textContent ?? ''),
     )
     const ld = readJsonLd(ldBlocks)
 
-    const name = ld?.name?.trim() || (await page.$eval('h1', (el) => el.textContent?.trim() ?? '').catch(() => ''))
-    if (!name) return null
+    const name =
+      ld?.name?.trim() ||
+      (await page.$eval('h1', (el) => el.textContent?.trim() ?? '').catch(() => ''))
+
+    if (!name) {
+      return null
+    }
 
     const description = ld?.description ? stripHtml(ld.description) : null
 
@@ -82,6 +94,7 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
       .evaluate((reSource) => {
         const re = new RegExp(reSource, 'i')
         const m = document.body.innerText.match(re)
+
         return m ? m[0].trim() : null
       }, FIBER_RE.source)
       .catch(() => null)
@@ -91,19 +104,29 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     const imageUrls: string[] = await page.evaluate(() => {
       const imgs = Array.from(
         document.querySelectorAll<HTMLImageElement>(
-          '[class*="product" i] img, [class*="gallery" i] img, [class*="thumb" i] img'
-        )
+          '[class*="product" i] img, [class*="gallery" i] img, [class*="thumb" i] img',
+        ),
       )
       const seen = new Set<string>()
       const out: string[] = []
+
       for (const img of imgs) {
         const src = img.src || img.getAttribute('data-src') || ''
-        if (!/webcontent/i.test(src)) continue
+
+        if (!/webcontent/i.test(src)) {
+          continue
+        }
+
         const clean = src.split('?')[0]
-        if (seen.has(clean)) continue
+
+        if (seen.has(clean)) {
+          continue
+        }
+
         seen.add(clean)
         out.push(src)
       }
+
       return out.slice(0, 6)
     })
 
@@ -129,14 +152,18 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     }
   } catch (e) {
     console.warn(`  ✗ Failed to scrape ${url}: ${e}`)
+
     return null
   }
 }
 
 async function run() {
   const urls = await collectProductUrls(MAX_PRODUCTS)
+
   if (urls.length === 0) {
-    console.error('No product URLs found — the Gap category id may have changed (check cid=1127938).')
+    console.error(
+      'No product URLs found — the Gap category id may have changed (check cid=1127938).',
+    )
     process.exit(1)
   }
 
@@ -148,10 +175,14 @@ async function run() {
     for (let i = 0; i < urls.length; i++) {
       console.log(`\n[${i + 1}/${urls.length}] ${urls[i]}`)
       const product = await scrapeProductPage(page, urls[i])
+
       if (product) {
         products.push(product)
-        console.log(`  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}`)
+        console.log(
+          `  ✓ ${product.name} — ${product.image_urls.length} images, material: ${product.material ?? 'n/a'}`,
+        )
       }
+
       await randomDelay(1500, 3500)
     }
   } finally {

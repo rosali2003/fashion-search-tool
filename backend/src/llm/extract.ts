@@ -1,8 +1,21 @@
 import { callTool, type Usage } from './client.js'
 import { modelForStage } from './models.js'
 import {
-  CATEGORY, SUBCATEGORY, SILHOUETTE, NECKLINE, SLEEVE_LENGTH, LENGTH, RISE, FIT,
-  PATTERN, DETAILS, OCCASION, SEASON, COLORS, coerce, coerceMany,
+  CATEGORY,
+  SUBCATEGORY,
+  SILHOUETTE,
+  NECKLINE,
+  SLEEVE_LENGTH,
+  LENGTH,
+  RISE,
+  FIT,
+  PATTERN,
+  DETAILS,
+  OCCASION,
+  SEASON,
+  COLORS,
+  coerce,
+  coerceMany,
 } from '../normalize/vocab.js'
 
 /**
@@ -31,8 +44,10 @@ Rules that matter more than completeness:
 function schema(): Record<string, unknown> {
   const one = (values: readonly string[]) => ({ type: 'string', enum: [...values] })
   const many = (values: readonly string[]) => ({
-    type: 'array', items: { type: 'string', enum: [...values] },
+    type: 'array',
+    items: { type: 'string', enum: [...values] },
   })
+
   return {
     type: 'object',
     properties: {
@@ -99,31 +114,58 @@ export interface ExtractedAttributes {
  * against exact values) and the eval's coverage assertions, so the failure has to
  * be visible at extraction time.
  */
-export function sanitizeExtraction(raw: unknown): { items: ExtractedAttributes[]; dropped: number } {
+export function sanitizeExtraction(raw: unknown): {
+  items: ExtractedAttributes[]
+  dropped: number
+} {
   const container = raw as { products?: unknown }
-  if (!Array.isArray(container.products)) return { items: [], dropped: 0 }
+
+  if (!Array.isArray(container.products)) {
+    return { items: [], dropped: 0 }
+  }
 
   let dropped = 0
   const items: ExtractedAttributes[] = []
 
   for (const entry of container.products) {
-    if (typeof entry !== 'object' || entry === null) continue
+    if (typeof entry !== 'object' || entry === null) {
+      continue
+    }
+
     const r = entry as Record<string, unknown>
-    if (typeof r.index !== 'number') continue
+
+    if (typeof r.index !== 'number') {
+      continue
+    }
 
     const single = (field: Parameters<typeof coerce>[0]) => {
       const v = coerce(field, r[field])
-      if (r[field] != null && v === null) dropped++
+
+      if (r[field] != null && v === null) {
+        dropped++
+      }
+
       return v
     }
+
     const multi = (field: Parameters<typeof coerceMany>[0]) => {
       const v = coerceMany(field, r[field])
+
       if (Array.isArray(r[field])) {
         const seen = new Set(v)
+
         dropped += (r[field] as unknown[]).filter(
-          (x) => typeof x !== 'string' || !seen.has(x.trim().toLowerCase().replace(/[\s_]+/g, '-')),
+          (x) =>
+            typeof x !== 'string' ||
+            !seen.has(
+              x
+                .trim()
+                .toLowerCase()
+                .replace(/[\s_]+/g, '-'),
+            ),
         ).length
       }
+
       return v
     }
 
@@ -192,5 +234,6 @@ export async function extractBatch(
   })
 
   const { items, dropped } = sanitizeExtraction(result)
+
   return { items, usage, dropped }
 }

@@ -27,6 +27,7 @@ const VALID_EXT = new Set(['jpg', 'jpeg', 'png', 'webp'])
 
 function extOf(file: string): string {
   const raw = path.extname(file).replace('.', '').toLowerCase()
+
   return VALID_EXT.has(raw) ? raw : 'jpg'
 }
 
@@ -38,8 +39,12 @@ export function storePathFor(hash: string, ext = 'jpg'): string {
 export function resolveStored(hash: string): string | null {
   for (const ext of VALID_EXT) {
     const p = storePathFor(hash, ext)
-    if (existsSync(p)) return p
+
+    if (existsSync(p)) {
+      return p
+    }
   }
+
   return null
 }
 
@@ -67,6 +72,7 @@ export function ingestImages(localPaths: string[]): IngestImagesResult {
       missing++
       continue
     }
+
     const bytes = readFileSync(src)
     const hash = createHash('sha256').update(bytes).digest('hex')
     const ext = extOf(src)
@@ -74,16 +80,21 @@ export function ingestImages(localPaths: string[]): IngestImagesResult {
 
     if (!existsSync(dest)) {
       mkdirSync(path.dirname(dest), { recursive: true })
+
       try {
         linkSync(src, dest)
       } catch {
         // Cross-device, or the source is on a different filesystem.
         copyFileSync(src, dest)
       }
+
       linked++
     }
+
     // De-duplicate within a product: several brands list the same asset twice.
-    if (!hashes.includes(hash)) hashes.push(hash)
+    if (!hashes.includes(hash)) {
+      hashes.push(hash)
+    }
   }
 
   return { hashes, linked, missing }
@@ -94,6 +105,11 @@ export function ingestImages(localPaths: string[]): IngestImagesResult {
  * whenever a brand reshuffles its gallery — don't force a needless re-extraction.
  */
 export function imageSetHash(hashes: string[]): string | null {
-  if (hashes.length === 0) return null
-  return createHash('sha256').update([...hashes].sort().join(':')).digest('hex')
+  if (hashes.length === 0) {
+    return null
+  }
+
+  return createHash('sha256')
+    .update([...hashes].sort().join(':'))
+    .digest('hex')
 }

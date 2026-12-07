@@ -17,11 +17,24 @@
  */
 import { sql } from 'kysely'
 import { db } from '../db/index.js'
-import { llmAvailable, addUsage, costUsd, emptyUsage, describeLlm, missingKeyHint, type Usage } from '../llm/client.js'
+import {
+  llmAvailable,
+  addUsage,
+  costUsd,
+  emptyUsage,
+  describeLlm,
+  missingKeyHint,
+  type Usage,
+} from '../llm/client.js'
 import { modelForStage } from '../llm/models.js'
 import { EXTRACTION_VERSION, extractBatch, type ExtractionInput } from '../llm/extract.js'
 import { VISION_VERSION, extractVision } from '../llm/vision.js'
-import { resolveAttributes, renderSearchFields, type TextAttributes, type VisionAttributes } from '../normalize/render.js'
+import {
+  resolveAttributes,
+  renderSearchFields,
+  type TextAttributes,
+  type VisionAttributes,
+} from '../normalize/render.js'
 
 const TEXT_BATCH = 8
 
@@ -56,12 +69,20 @@ function recordSpend(tokens: number): void {
 async function awaitBudget(estimate: number): Promise<void> {
   for (;;) {
     const cutoff = Date.now() - 60_000
-    while (spend.length > 0 && spend[0].at < cutoff) spend.shift()
+
+    while (spend.length > 0 && spend[0].at < cutoff) {
+      spend.shift()
+    }
+
     const used = spend.reduce((n, s) => n + s.tokens, 0)
-    if (used + estimate <= TPM_BUDGET) return
+
+    if (used + estimate <= TPM_BUDGET) {
+      return
+    }
 
     // Wait until the oldest entry ages out of the window, plus a small margin.
     const waitMs = Math.max(1_000, spend[0].at + 60_000 - Date.now() + 250)
+
     await new Promise((r) => setTimeout(r, waitMs))
   }
 }
@@ -76,12 +97,16 @@ interface Args {
 
 function parseArgs(argv: string[]): Args {
   const has = (f: string) => argv.includes(f)
+
   const val = (f: string) => {
     const i = argv.indexOf(f)
+
     return i === -1 ? null : argv[i + 1]
   }
+
   const only = has('--text') || has('--vision')
   const limit = val('--limit')
+
   return {
     text: has('--text') || !only,
     vision: has('--vision') || !only,
@@ -94,32 +119,61 @@ function parseArgs(argv: string[]): Args {
 /** Re-resolve precedence and rebuild the search fields for one product. */
 async function rewriteSearchFields(id: number): Promise<void> {
   const p = await db.selectFrom('products').selectAll().where('id', '=', id).executeTakeFirst()
-  if (!p) return
+
+  if (!p) {
+    return
+  }
 
   const text: TextAttributes = {
-    category: p.category, subcategory: p.subcategory, silhouette: p.silhouette,
-    neckline: p.neckline, sleeve_length: p.sleeve_length, length: p.length,
-    rise: p.rise, fit: p.fit, pattern: p.pattern,
-    colors: p.colors, details: p.details, occasion: p.occasion, season: p.season,
+    category: p.category,
+    subcategory: p.subcategory,
+    silhouette: p.silhouette,
+    neckline: p.neckline,
+    sleeve_length: p.sleeve_length,
+    length: p.length,
+    rise: p.rise,
+    fit: p.fit,
+    pattern: p.pattern,
+    colors: p.colors,
+    details: p.details,
+    occasion: p.occasion,
+    season: p.season,
   }
   const vision: VisionAttributes = {
-    v_category: p.v_category, v_silhouette: p.v_silhouette, v_neckline: p.v_neckline,
-    v_sleeve_length: p.v_sleeve_length, v_length: p.v_length, v_pattern: p.v_pattern,
-    v_colors: p.v_colors, v_details: p.v_details, v_rise: p.v_rise,
-    v_waist_position: p.v_waist_position, v_hem_break: p.v_hem_break,
-    v_shoulder_treatment: p.v_shoulder_treatment, v_neckline_width: p.v_neckline_width,
-    v_volume: p.v_volume, v_vertical_line: p.v_vertical_line,
-    v_waist_definition: p.v_waist_definition, v_drape: p.v_drape,
-    v_structure: p.v_structure, v_finish_cues: p.v_finish_cues,
+    v_category: p.v_category,
+    v_silhouette: p.v_silhouette,
+    v_neckline: p.v_neckline,
+    v_sleeve_length: p.v_sleeve_length,
+    v_length: p.v_length,
+    v_pattern: p.v_pattern,
+    v_colors: p.v_colors,
+    v_details: p.v_details,
+    v_rise: p.v_rise,
+    v_waist_position: p.v_waist_position,
+    v_hem_break: p.v_hem_break,
+    v_shoulder_treatment: p.v_shoulder_treatment,
+    v_neckline_width: p.v_neckline_width,
+    v_volume: p.v_volume,
+    v_vertical_line: p.v_vertical_line,
+    v_waist_definition: p.v_waist_definition,
+    v_drape: p.v_drape,
+    v_structure: p.v_structure,
+    v_finish_cues: p.v_finish_cues,
   }
 
   const resolved = resolveAttributes(text, p.vision_version > 0 ? vision : null)
   const search = renderSearchFields({
-    name: p.name, name_variant: p.name_variant, brand: p.brand,
-    description_clean: p.description_clean, material_clean: p.material_clean,
-    fiber_names: p.fiber_names, fabric: p.fabric,
-    resolved, vision: p.vision_version > 0 ? vision : null,
-    size_range: p.size_range, fit_notes: p.fit_notes,
+    name: p.name,
+    name_variant: p.name_variant,
+    brand: p.brand,
+    description_clean: p.description_clean,
+    material_clean: p.material_clean,
+    fiber_names: p.fiber_names,
+    fabric: p.fabric,
+    resolved,
+    vision: p.vision_version > 0 ? vision : null,
+    size_range: p.size_range,
+    fit_notes: p.fit_notes,
   })
 
   // Write ONLY the rendered search fields and the conflict log.
@@ -149,9 +203,24 @@ async function runTextPass(args: Args): Promise<{ usage: Usage; done: number; dr
   let q = db
     .selectFrom('products')
     .select([
-      'id', 'brand', 'name', 'description_clean', 'material_clean',
-      'category', 'subcategory', 'silhouette', 'neckline', 'sleeve_length',
-      'length', 'rise', 'fit', 'pattern', 'details', 'occasion', 'season', 'colors',
+      'id',
+      'brand',
+      'name',
+      'description_clean',
+      'material_clean',
+      'category',
+      'subcategory',
+      'silhouette',
+      'neckline',
+      'sleeve_length',
+      'length',
+      'rise',
+      'fit',
+      'pattern',
+      'details',
+      'occasion',
+      'season',
+      'colors',
     ])
     .where('is_active', '=', true)
 
@@ -174,10 +243,15 @@ async function runTextPass(args: Args): Promise<{ usage: Usage; done: number; dr
         eb.or([eb('attributes_source', '<>', 'llm'), eb('attributes_source', 'is', null)]),
       )
   }
-  if (args.limit) q = q.limit(args.limit)
+
+  if (args.limit) {
+    q = q.limit(args.limit)
+  }
 
   const rows = await q.execute()
+
   console.log(`  text: ${rows.length} products need attributes`)
+
   if (args.dryRun || rows.length === 0) {
     return { usage: emptyUsage(), done: rows.length, dropped: 0 }
   }
@@ -196,20 +270,30 @@ async function runTextPass(args: Args): Promise<{ usage: Usage; done: number; dr
       description: r.description_clean,
       materialClean: r.material_clean,
       known: {
-        category: r.category, subcategory: r.subcategory, silhouette: r.silhouette,
-        neckline: r.neckline, sleeve_length: r.sleeve_length, length: r.length,
-        rise: r.rise, fit: r.fit, pattern: r.pattern,
+        category: r.category,
+        subcategory: r.subcategory,
+        silhouette: r.silhouette,
+        neckline: r.neckline,
+        sleeve_length: r.sleeve_length,
+        length: r.length,
+        rise: r.rise,
+        fit: r.fit,
+        pattern: r.pattern,
       },
     }))
 
     try {
       const res = await extractBatch(inputs)
+
       usage = addUsage(usage, res.usage)
       dropped += res.dropped
 
       for (const item of res.items) {
         const row = slice[item.index]
-        if (!row) continue
+
+        if (!row) {
+          continue
+        }
 
         // Never overwrite a value the deterministic rules produced: the rules read
         // explicit statements ("Mini Dress", "High Rise") and are more reliable
@@ -240,6 +324,7 @@ async function runTextPass(args: Args): Promise<{ usage: Usage; done: number; dr
         await rewriteSearchFields(row.id)
         done++
       }
+
       process.stdout.write(`\r  text: ${done}/${rows.length}`)
     } catch (err) {
       // A failed batch is skipped, not fatal: the predicate will pick these rows
@@ -247,15 +332,26 @@ async function runTextPass(args: Args): Promise<{ usage: Usage; done: number; dr
       console.warn(`\n  text batch at ${i} failed: ${err instanceof Error ? err.message : err}`)
     }
   }
+
   process.stdout.write('\n')
 
   return { usage, done, dropped }
 }
 
-async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; skipped: number; dropped: number }> {
+async function runVisionPass(
+  args: Args,
+): Promise<{ usage: Usage; done: number; skipped: number; dropped: number }> {
   let q = db
     .selectFrom('products')
-    .select(['id', 'brand', 'name', 'material_clean', 'image_hashes', 'image_set_hash', 'vision_image_set_hash'])
+    .select([
+      'id',
+      'brand',
+      'name',
+      'material_clean',
+      'image_hashes',
+      'image_set_hash',
+      'vision_image_set_hash',
+    ])
     .where('is_active', '=', true)
     .where(sql<boolean>`cardinality(image_hashes) > 0`)
 
@@ -267,6 +363,7 @@ async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; 
     // tracks the prompt; without this a model switch silently leaves old,
     // lower-quality rows in place because the cache sees them as current.
     const current = modelForStage('vision')
+
     q = q.where((eb) =>
       eb.or([
         eb('vision_version', '<', VISION_VERSION),
@@ -278,10 +375,17 @@ async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; 
       ]),
     )
   }
-  if (args.limit) q = q.limit(args.limit)
+
+  if (args.limit) {
+    q = q.limit(args.limit)
+  }
 
   const rows = await q.execute()
-  console.log(`  vision: ${rows.length} products need extraction (1 call each, all images attached)`)
+
+  console.log(
+    `  vision: ${rows.length} products need extraction (1 call each, all images attached)`,
+  )
+
   if (args.dryRun || rows.length === 0) {
     return { usage: emptyUsage(), done: rows.length, skipped: 0, dropped: 0 }
   }
@@ -294,6 +398,7 @@ async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; 
 
   for (let i = 0; i < rows.length; i += VISION_CONCURRENCY) {
     const slice = rows.slice(i, i + VISION_CONCURRENCY)
+
     await awaitBudget(EST_TOKENS_PER_CALL * slice.length)
     await Promise.all(
       slice.map(async (r) => {
@@ -304,10 +409,13 @@ async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; 
             materialClean: r.material_clean,
             imageHashes: r.image_hashes,
           })
+
           if (!res) {
             skipped++
+
             return
           }
+
           usage = addUsage(usage, res.usage)
           // Charge the real cost against the window, not the estimate.
           recordSpend(res.usage.inputTokens + res.usage.outputTokens)
@@ -330,15 +438,19 @@ async function runVisionPass(args: Args): Promise<{ usage: Usage; done: number; 
           await rewriteSearchFields(r.id)
           done++
         } catch (err) {
-          console.warn(`\n  vision failed for ${r.name}: ${err instanceof Error ? err.message : err}`)
+          console.warn(
+            `\n  vision failed for ${r.name}: ${err instanceof Error ? err.message : err}`,
+          )
         }
       }),
     )
     const used = spend.reduce((n, x) => n + x.tokens, 0)
+
     process.stdout.write(
       `\r  vision: ${done}/${rows.length}  (${Math.round(used / 1000)}k tok in the last minute)   `,
     )
   }
+
   process.stdout.write('\n')
 
   return { usage, done, skipped, dropped }
@@ -355,26 +467,40 @@ async function main(): Promise<void> {
         'or point INK_MODEL at a provider you do have a key for.',
     )
     process.exitCode = 1
+
     return
   }
 
   const perStage: Record<string, Usage> = { extract: emptyUsage(), vision: emptyUsage() }
+
   console.log(`enrich${args.dryRun ? ' [dry run — nothing will be spent]' : ''}`)
   console.log(`  ${describeLlm()}`)
   let usage = emptyUsage()
 
   if (args.text) {
     const r = await runTextPass(args)
+
     perStage.extract = r.usage
     usage = addUsage(usage, r.usage)
-    if (r.dropped > 0) console.log(`  text: dropped ${r.dropped} out-of-vocabulary values`)
+
+    if (r.dropped > 0) {
+      console.log(`  text: dropped ${r.dropped} out-of-vocabulary values`)
+    }
   }
+
   if (args.vision) {
     const r = await runVisionPass(args)
+
     perStage.vision = r.usage
     usage = addUsage(usage, r.usage)
-    if (r.skipped > 0) console.log(`  vision: skipped ${r.skipped} products with no readable image`)
-    if (r.dropped > 0) console.log(`  vision: dropped ${r.dropped} out-of-vocabulary values`)
+
+    if (r.skipped > 0) {
+      console.log(`  vision: skipped ${r.skipped} products with no readable image`)
+    }
+
+    if (r.dropped > 0) {
+      console.log(`  vision: dropped ${r.dropped} out-of-vocabulary values`)
+    }
   }
 
   const conflicts = await db
@@ -386,16 +512,22 @@ async function main(): Promise<void> {
   // Priced per stage: vision and text can run different models, and charging
   // mini-priced calls at nano rates understated an earlier run by ~5x.
   let total = 0
+
   for (const [stage, u] of Object.entries(perStage)) {
-    if (u.calls === 0) continue
+    if (u.calls === 0) {
+      continue
+    }
+
     const m = modelForStage(stage as 'extract' | 'vision')
     const c = costUsd(u, m)
+
     total += c
     console.log(
       `\n  ${stage.padEnd(7)} ${m.padEnd(12)} ${u.calls} calls · ` +
         `${u.inputTokens} in / ${u.outputTokens} out · $${c.toFixed(4)}`,
     )
   }
+
   console.log(`  ${'total'.padEnd(20)} $${total.toFixed(4)}`)
   // A conflict rate that jumps day over day is the cheapest available signal that
   // an extractor regressed.

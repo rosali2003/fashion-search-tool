@@ -42,12 +42,12 @@ export interface UserPreferences {
  * able to outvote the four body questions combined.
  */
 export const AFFINITY_WEIGHTS = {
-  brand: 0.30,
-  fiber: 0.20,
+  brand: 0.3,
+  fiber: 0.2,
   material: 0.15,
-  styling: 0.10,
-  aesthetic: 0.10,
-  silhouette: 0.10,
+  styling: 0.1,
+  aesthetic: 0.1,
+  silhouette: 0.1,
   price: 0.05,
 } as const
 
@@ -113,17 +113,24 @@ export const PREFERENCE_WEIGHT = 0.35
 export const MIN_RANK_SCALE = 10
 
 /** Ranks over which relevance decays, given the actual window. */
-export const rankScaleFor = (windowSize: number): number =>
-  Math.max(MIN_RANK_SCALE, windowSize - 1)
+export const rankScaleFor = (windowSize: number): number => Math.max(MIN_RANK_SCALE, windowSize - 1)
 
 const NEUTRAL = 0.5
 
 /** Unknown brands start at the mean of known scores, less a confidence penalty. */
 function brandAffinity(brand: string, scores: Record<string, number>): number {
   const known = Object.values(scores)
-  if (brand in scores) return scores[brand]
-  if (known.length === 0) return NEUTRAL
+
+  if (brand in scores) {
+    return scores[brand]
+  }
+
+  if (known.length === 0) {
+    return NEUTRAL
+  }
+
   const mean = known.reduce((a, b) => a + b, 0) / known.length
+
   return Math.max(0, mean - 0.1)
 }
 
@@ -136,25 +143,36 @@ function brandAffinity(brand: string, scores: Record<string, number>): number {
  * unparseable.
  */
 function fiberFit(naturalRatio: number | null, preference: number | null): number {
-  if (preference === null || naturalRatio === null) return NEUTRAL
+  if (preference === null || naturalRatio === null) {
+    return NEUTRAL
+  }
+
   return 1 - Math.abs(naturalRatio - preference)
 }
 
 function dictFit(value: string | null, prefs: Record<string, number>): number {
-  if (!value || Object.keys(prefs).length === 0) return NEUTRAL
+  if (!value || Object.keys(prefs).length === 0) {
+    return NEUTRAL
+  }
+
   return prefs[value] ?? NEUTRAL
 }
 
 /** 1.0 inside the stated band, decaying outside rather than cutting off. */
 function priceFit(cents: number | null, min: number | null, max: number | null): number {
-  if (cents === null || (min === null && max === null)) return NEUTRAL
+  if (cents === null || (min === null && max === null)) {
+    return NEUTRAL
+  }
+
   if (min !== null && cents < min) {
     // Cheaper than requested is only mildly wrong.
     return Math.max(0.4, 1 - (min - cents) / Math.max(min, 1))
   }
+
   if (max !== null && cents > max) {
     return Math.max(0, 1 - (cents - max) / Math.max(max, 1))
   }
+
   return 1
 }
 
@@ -218,6 +236,7 @@ export function scoreForUser(
   return raw.map((r, i) => {
     const relevance = relevanceOf(r.candidate, i)
     const relevanceNorm = Math.max(0, 1 - i / scale)
+
     return {
       candidate: r.candidate,
       relevance,

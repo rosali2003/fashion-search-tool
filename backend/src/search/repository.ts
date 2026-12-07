@@ -76,6 +76,7 @@ function boost(n: number): number {
   if (!Number.isFinite(n) || n <= 0 || n > 100) {
     throw new Error(`Invalid boost factor: ${n}`)
   }
+
   return Math.round(n * 1000) / 1000
 }
 
@@ -118,33 +119,40 @@ const SELECTED_COLUMNS = sql`
  */
 export async function bm25Search(params: Bm25Params): Promise<Candidate[]> {
   const q = params.query.trim()
-  if (!q) return []
+
+  if (!q) {
+    return []
+  }
 
   const must: RawBuilder<unknown>[] = [sql`paradedb.term('is_active', true)`]
   const mustNot: RawBuilder<unknown>[] = []
 
   const brands = (params.brands ?? []).filter(Boolean)
+
   if (brands.length > 0) {
     const terms = brands.map((b) => sql`paradedb.term('brand', ${b.toLowerCase()})`)
+
     // A nested boolean with only `should` clauses means "at least one of these",
     // which is the ANY(...) semantics we want, expressed inside the index.
     must.push(sql`paradedb.boolean(should => ARRAY[${sql.join(terms, sql`, `)}])`)
   }
 
   for (const b of params.excludeBrands ?? []) {
-    if (b) mustNot.push(sql`paradedb.term('brand', ${b.toLowerCase()})`)
+    if (b) {
+      mustNot.push(sql`paradedb.term('brand', ${b.toLowerCase()})`)
+    }
   }
 
   const lo = params.priceMinCents
   const hi = params.priceMaxCents
+
   if (typeof lo === 'number' || typeof hi === 'number') {
-    must.push(
-      sql`paradedb.range('price_cents', int4range(${lo ?? null}, ${hi ?? null}, '[]'))`,
-    )
+    must.push(sql`paradedb.range('price_cents', int4range(${lo ?? null}, ${hi ?? null}, '[]'))`)
   }
 
   const should = [...clauseGroup(q, 1)]
   const expanded = params.expanded?.trim()
+
   // Only add the discounted group when expansion actually contributed new words.
   if (expanded && expanded.toLowerCase() !== q.toLowerCase()) {
     should.push(...clauseGroup(expanded, EXPANSION_BOOST))
@@ -154,6 +162,7 @@ export async function bm25Search(params: Bm25Params): Promise<Candidate[]> {
     sql`must => ARRAY[${sql.join(must, sql`, `)}]`,
     sql`should => ARRAY[${sql.join(should, sql`, `)}]`,
   ]
+
   if (mustNot.length > 0) {
     parts.push(sql`must_not => ARRAY[${sql.join(mustNot, sql`, `)}]`)
   }
@@ -179,8 +188,19 @@ export async function bm25Search(params: Bm25Params): Promise<Candidate[]> {
 
 /** Count active products matching only the filters, ignoring the query text. */
 export async function countMatchingFilters(brands: string[]): Promise<number> {
-  const q = db.selectFrom('products').select(({ fn }) => fn.countAll<number>().as('n')).where('is_active', '=', true)
-  const withBrands = brands.length > 0 ? q.where('brand', 'in', brands.map((b) => b.toLowerCase())) : q
+  const q = db
+    .selectFrom('products')
+    .select(({ fn }) => fn.countAll<number>().as('n'))
+    .where('is_active', '=', true)
+  const withBrands =
+    brands.length > 0
+      ? q.where(
+          'brand',
+          'in',
+          brands.map((b) => b.toLowerCase()),
+        )
+      : q
   const row = await withBrands.executeTakeFirst()
+
   return Number(row?.n ?? 0)
 }

@@ -13,15 +13,26 @@
 
 /** Page numbers to render, with nulls marking elided runs. */
 export function pageWindow(current: number, total: number): (number | null)[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
 
   const out: (number | null)[] = [1]
   const from = Math.max(2, current - 1)
   const to = Math.min(total - 1, current + 1)
 
-  if (from > 2) out.push(null)
-  for (let p = from; p <= to; p++) out.push(p)
-  if (to < total - 1) out.push(null)
+  if (from > 2) {
+    out.push(null)
+  }
+
+  for (let p = from; p <= to; p++) {
+    out.push(p)
+  }
+
+  if (to < total - 1) {
+    out.push(null)
+  }
+
   out.push(total)
 
   return out
@@ -40,7 +51,9 @@ export function Pagination({
   pageSize: number
   onChange: (page: number) => void
 }) {
-  if (pageCount <= 1) return null
+  if (pageCount <= 1) {
+    return null
+  }
 
   const first = (page - 1) * pageSize + 1
   const last = Math.min(page * pageSize, total)

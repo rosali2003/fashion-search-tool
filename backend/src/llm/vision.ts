@@ -4,10 +4,27 @@ import { callTool, type ImageInput, type Usage } from './client.js'
 import { modelForStage } from './models.js'
 import { resolveStored } from '../ingest/images.js'
 import {
-  V_RISE, V_WAIST_POSITION, V_HEM_BREAK, V_SHOULDER_TREATMENT, V_NECKLINE_WIDTH,
-  V_VOLUME, V_VERTICAL_LINE, V_WAIST_DEFINITION, V_DRAPE, V_STRUCTURE, V_FINISH_CUES,
-  CATEGORY, SILHOUETTE, NECKLINE, SLEEVE_LENGTH, LENGTH, PATTERN, COLORS, DETAILS,
-  coerce, coerceMany,
+  V_RISE,
+  V_WAIST_POSITION,
+  V_HEM_BREAK,
+  V_SHOULDER_TREATMENT,
+  V_NECKLINE_WIDTH,
+  V_VOLUME,
+  V_VERTICAL_LINE,
+  V_WAIST_DEFINITION,
+  V_DRAPE,
+  V_STRUCTURE,
+  V_FINISH_CUES,
+  CATEGORY,
+  SILHOUETTE,
+  NECKLINE,
+  SLEEVE_LENGTH,
+  LENGTH,
+  PATTERN,
+  COLORS,
+  DETAILS,
+  coerce,
+  coerceMany,
 } from '../normalize/vocab.js'
 
 /**
@@ -59,11 +76,15 @@ Use the later images for back and detail views: ties at the back, open backs, an
 
 function schema(): Record<string, unknown> {
   const one = (values: readonly string[], description?: string) => ({
-    type: 'string', enum: [...values], ...(description ? { description } : {}),
+    type: 'string',
+    enum: [...values],
+    ...(description ? { description } : {}),
   })
   const many = (values: readonly string[]) => ({
-    type: 'array', items: { type: 'string', enum: [...values] },
+    type: 'array',
+    items: { type: 'string', enum: [...values] },
   })
+
   return {
     type: 'object',
     properties: {
@@ -80,19 +101,27 @@ function schema(): Record<string, unknown> {
       // Geometry with no text equivalent anywhere in the corpus. These exist so
       // the styling rules have something objective to key on.
       v_rise: one(V_RISE, 'Where the waistband sits. Bottoms only.'),
-      v_waist_position: one(V_WAIST_POSITION, 'Where the garment’s waistline sits relative to the natural waist.'),
+      v_waist_position: one(
+        V_WAIST_POSITION,
+        'Where the garment’s waistline sits relative to the natural waist.',
+      ),
       v_hem_break: one(V_HEM_BREAK, 'Where the hem falls on the leg.'),
       v_shoulder_treatment: one(V_SHOULDER_TREATMENT, 'How the shoulder or strap is constructed.'),
       v_neckline_width: one(V_NECKLINE_WIDTH, 'How wide the neckline sits across the collarbone.'),
       v_volume: one(V_VOLUME, 'How close the garment sits to the body.'),
-      v_vertical_line: one(V_VERTICAL_LINE, 'Whether colour and seaming form one unbroken vertical line.'),
+      v_vertical_line: one(
+        V_VERTICAL_LINE,
+        'Whether colour and seaming form one unbroken vertical line.',
+      ),
       v_waist_definition: one(V_WAIST_DEFINITION, 'Whether the garment defines a waist.'),
       v_drape: one(V_DRAPE, 'How the fabric hangs.'),
       v_structure: one(V_STRUCTURE, 'How tailored the construction looks.'),
       v_finish_cues: many(V_FINISH_CUES),
 
       confidence: {
-        type: 'number', minimum: 0, maximum: 1,
+        type: 'number',
+        minimum: 0,
+        maximum: 1,
         description: 'Your own confidence that these observations are correct.',
       },
     },
@@ -128,26 +157,40 @@ export function sanitizeVision(raw: unknown): { result: VisionResult; dropped: n
 
   const single = (field: Parameters<typeof coerce>[0], key: string) => {
     const v = coerce(field, r[key])
-    if (r[key] != null && v === null) dropped++
+
+    if (r[key] != null && v === null) {
+      dropped++
+    }
+
     return v
   }
+
   const multi = (field: Parameters<typeof coerceMany>[0], key: string) => {
     const v = coerceMany(field, r[key])
+
     // Count only values that failed the vocabulary, not ones removed by
     // de-duplication — coerceMany dedupes, and an earlier version counted a
     // repeated VALID value as a dropped one, inflating the metric.
     if (Array.isArray(r[key])) {
       const seen = new Set(v)
+
       dropped += (r[key] as unknown[]).filter(
-        (x) => typeof x !== 'string' || !seen.has(x.trim().toLowerCase().replace(/[\s_]+/g, '-')),
+        (x) =>
+          typeof x !== 'string' ||
+          !seen.has(
+            x
+              .trim()
+              .toLowerCase()
+              .replace(/[\s_]+/g, '-'),
+          ),
       ).length
     }
+
     return v
   }
 
-  const conf = typeof r.confidence === 'number' && r.confidence >= 0 && r.confidence <= 1
-    ? r.confidence
-    : null
+  const conf =
+    typeof r.confidence === 'number' && r.confidence >= 0 && r.confidence <= 1 ? r.confidence : null
 
   return {
     result: {
@@ -195,9 +238,16 @@ export function imageBlocks(hashes: string[]): ImageInput[] {
 
   for (const hash of hashes.slice(0, MAX_IMAGES_PER_PRODUCT)) {
     const file = resolveStored(hash)
-    if (!file) continue
+
+    if (!file) {
+      continue
+    }
+
     const mediaType = MEDIA_TYPES[path.extname(file).toLowerCase()]
-    if (!mediaType) continue
+
+    if (!mediaType) {
+      continue
+    }
 
     // NOTE: images are sent at full resolution. Both providers downscale on
     // their side (Anthropic caps the long edge at 1568px; OpenAI tiles from a
@@ -207,6 +257,7 @@ export function imageBlocks(hashes: string[]): ImageInput[] {
     // quality-tier heuristic and may not survive the smaller size.
     blocks.push({ mediaType, base64: readFileSync(file).toString('base64') })
   }
+
   return blocks
 }
 
@@ -227,14 +278,19 @@ export async function extractVision(
   input: VisionInput,
 ): Promise<{ result: VisionResult; usage: Usage; dropped: number; images: number } | null> {
   const images = imageBlocks(input.imageHashes)
+
   // Six Gap products currently have no image at all, because two products named
   // "CloseKnit Jersey T-Shirt" collide on slugify(name) and overwrite each
   // other's folder. Skip and count them rather than failing the run.
-  if (images.length === 0) return null
+  if (images.length === 0) {
+    return null
+  }
 
   const context = [
     `Product: ${input.brand} · ${input.name}`,
-    input.materialClean ? `Material (from the label, do not re-derive): ${input.materialClean}` : '',
+    input.materialClean
+      ? `Material (from the label, do not re-derive): ${input.materialClean}`
+      : '',
     `Images: ${images.length} views of this one product.`,
   ]
     .filter(Boolean)
@@ -254,5 +310,6 @@ export async function extractVision(
   })
 
   const { result: clean, dropped } = sanitizeVision(result)
+
   return { result: clean, usage, dropped, images: images.length }
 }

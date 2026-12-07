@@ -47,8 +47,8 @@ export function EmptyState({
       <div className="notice">
         <h3>Nothing from {brands.join(', ')} matches that</h3>
         <p>
-          There are {wouldMatch} products across all brands for “{query}”. The brand filter is
-          what is holding them back.
+          There are {wouldMatch} products across all brands for “{query}”. The brand filter is what
+          is holding them back.
         </p>
         <div className="notice__actions">
           <button className="btn" onClick={onClearFilters}>
@@ -63,8 +63,8 @@ export function EmptyState({
     <div className="notice">
       <h3>No matches for “{query}”</h3>
       <p>
-        Nothing in the catalog is close enough to return honestly. Try describing the garment
-        more loosely, or in different words.
+        Nothing in the catalog is close enough to return honestly. Try describing the garment more
+        loosely, or in different words.
       </p>
     </div>
   )
@@ -77,7 +77,9 @@ export function EmptyState({
  * broken one, and being explicit makes both demoing and debugging honest.
  */
 export function DegradedBanner({ degraded }: { degraded: string[] }) {
-  if (degraded.length === 0) return null
+  if (degraded.length === 0) {
+    return null
+  }
 
   const rerank = degraded.includes('rerank')
   const expansion = degraded.includes('expansion')

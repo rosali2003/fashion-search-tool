@@ -54,9 +54,17 @@ const hits = new Map<string, number[]>()
  */
 function clientKey(c: Context): string {
   const vercel = c.req.header('x-vercel-forwarded-for')
-  if (vercel) return vercel.split(',')[0]!.trim()
+
+  if (vercel) {
+    return vercel.split(',')[0]!.trim()
+  }
+
   const fwd = c.req.header('x-forwarded-for')
-  if (fwd) return fwd.split(',')[0]!.trim()
+
+  if (fwd) {
+    return fwd.split(',')[0]!.trim()
+  }
+
   return c.req.header('cf-connecting-ip') ?? 'unknown'
 }
 
@@ -64,8 +72,12 @@ function clientKey(c: Context): string {
 function sweep(now: number): void {
   for (const [key, times] of hits) {
     const live = times.filter((t) => now - t < WINDOW_MS)
-    if (live.length === 0) hits.delete(key)
-    else hits.set(key, live)
+
+    if (live.length === 0) {
+      hits.delete(key)
+    } else {
+      hits.set(key, live)
+    }
   }
 }
 
@@ -86,14 +98,12 @@ export async function rateLimit(c: Context, next: Next): Promise<Response | void
 
   if (times.length >= LIMIT) {
     const retryAfter = Math.ceil((WINDOW_MS - (now - times[0]!)) / 1000)
-    console.log(
-      JSON.stringify({ level: 'warn', stage: 'rate_limit', key, hits: times.length }),
-    )
-    return c.json(
-      { error: 'Too many requests. Try again shortly.' },
-      429,
-      { 'Retry-After': String(retryAfter) },
-    )
+
+    console.log(JSON.stringify({ level: 'warn', stage: 'rate_limit', key, hits: times.length }))
+
+    return c.json({ error: 'Too many requests. Try again shortly.' }, 429, {
+      'Retry-After': String(retryAfter),
+    })
   }
 
   times.push(now)

@@ -114,8 +114,10 @@ const TYPE_FORMS: Record<string, readonly string[]> = {
 /** Whole-word test, so "short" does not match inside "shorts" or "shortlist". */
 function mentions(query: string, term: string): boolean {
   const forms = TYPE_FORMS[term] ?? [term.replace(/-/g, ' ')]
+
   return forms.some((f) => {
     const escaped = f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
     return new RegExp(`(^|\\W)${escaped}(\\W|$)`, 'i').test(query)
   })
 }
@@ -129,7 +131,7 @@ function mentions(query: string, term: string): boolean {
 function isGrounded(query: string, intent: TypeIntent): boolean {
   return Boolean(
     (intent.subcategory && mentions(query, intent.subcategory)) ||
-      (intent.category && mentions(query, intent.category)),
+    (intent.category && mentions(query, intent.category)),
   )
 }
 
@@ -145,9 +147,18 @@ function isGrounded(query: string, intent: TypeIntent): boolean {
  * let a gap in enrichment read as irrelevance.
  */
 function isEligible(c: Candidate, intent: TypeIntent): boolean {
-  if (intent.subcategory && c.subcategory === intent.subcategory) return true
-  if (c.category === null && c.subcategory === null) return true
-  if (intent.category) return c.category === intent.category
+  if (intent.subcategory && c.subcategory === intent.subcategory) {
+    return true
+  }
+
+  if (c.category === null && c.subcategory === null) {
+    return true
+  }
+
+  if (intent.category) {
+    return c.category === intent.category
+  }
+
   return true
 }
 
@@ -168,11 +179,19 @@ export function applyTypeGate(
 ): TypeGateResult {
   const unchanged = { kept: candidates, dropped: 0, applied: false }
 
-  if (!intent.category && !intent.subcategory) return unchanged
-  if (!isGrounded(query, intent)) return unchanged
+  if (!intent.category && !intent.subcategory) {
+    return unchanged
+  }
+
+  if (!isGrounded(query, intent)) {
+    return unchanged
+  }
 
   const kept = candidates.filter((c) => isEligible(c, intent))
-  if (kept.length < floor) return unchanged
+
+  if (kept.length < floor) {
+    return unchanged
+  }
 
   return { kept, dropped: candidates.length - kept.length, applied: true }
 }

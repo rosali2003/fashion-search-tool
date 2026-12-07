@@ -3,17 +3,28 @@ import { db } from '../db/index.js'
 import { currentSession, issueSession, requireOwner } from '../auth/repository.js'
 import { readObject } from '../auth/security.js'
 import {
-  createUser, updatePreferences, loadPreferences, knownBrands,
-  recordComparison, pickPair,
+  createUser,
+  updatePreferences,
+  loadPreferences,
+  knownBrands,
+  recordComparison,
+  pickPair,
 } from '../preferences/repository.js'
 import { imageUrlFor } from './imageUrl.js'
 import { isProfileStable, STABLE_AFTER_COMPARISONS } from '../preferences/elo.js'
 import {
-  BODY_TYPES, SHOULDERS, TORSO, WAIST, QUALITY_TIERS,
-  SILHOUETTE_PREFS, MATERIAL_PREFS, AESTHETICS,
+  BODY_TYPES,
+  SHOULDERS,
+  TORSO,
+  WAIST,
+  QUALITY_TIERS,
+  SILHOUETTE_PREFS,
+  MATERIAL_PREFS,
+  AESTHETICS,
 } from '../preferences/options.js'
 
 const users = new Hono()
+
 users.use('*', async (context, next) => {
   context.header('Cache-Control', 'no-store')
   await next()
@@ -23,7 +34,10 @@ const oneOf = (allowed: readonly string[], v: unknown): string | null =>
   typeof v === 'string' && allowed.includes(v) ? v : null
 
 const num = (v: unknown, lo: number, hi: number): number | null => {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return null
+  if (typeof v !== 'number' || !Number.isFinite(v)) {
+    return null
+  }
+
   return v >= lo && v <= hi ? v : null
 }
 
@@ -80,16 +94,23 @@ function parseOnboarding(body: Record<string, unknown>) {
 
 users.post('/', async (c) => {
   const body = await readObject(c)
+
   if (!body) {
     return c.json({ error: 'Body must be JSON' }, 400)
   }
+
   const session = await currentSession(c)
+
   if (session) {
     await updatePreferences(session.user_id, parseOnboarding(body))
+
     return c.json({ userId: session.user_id })
   }
+
   const { userId } = await createUser(parseOnboarding(body))
+
   await issueSession(c, userId)
+
   return c.json({ userId }, 201)
 })
 
@@ -98,7 +119,10 @@ users.use('/:id/*', requireOwner)
 users.get('/:id', async (c) => {
   const id = c.req.param('id')
   const prefs = await loadPreferences(id)
-  if (!prefs) return c.json({ error: 'Not found' }, 404)
+
+  if (!prefs) {
+    return c.json({ error: 'Not found' }, 404)
+  }
 
   const row = await db
     .selectFrom('user_preferences')
@@ -129,15 +153,21 @@ users.get('/:id', async (c) => {
 
 users.put('/:id/preferences', async (c) => {
   const id = c.req.param('id')
-  if (!(await loadPreferences(id))) return c.json({ error: 'Not found' }, 404)
+
+  if (!(await loadPreferences(id))) {
+    return c.json({ error: 'Not found' }, 404)
+  }
 
   let body: Record<string, unknown>
+
   try {
     body = (await c.req.json()) as Record<string, unknown>
   } catch {
     return c.json({ error: 'Body must be JSON' }, 400)
   }
+
   await updatePreferences(id, parseOnboarding(body))
+
   return c.json({ ok: true })
 })
 
@@ -150,6 +180,7 @@ users.put('/:id/preferences', async (c) => {
 users.post('/:id/comparisons', async (c) => {
   const id = c.req.param('id')
   let body: Record<string, unknown>
+
   try {
     body = (await c.req.json()) as Record<string, unknown>
   } catch {
@@ -158,15 +189,24 @@ users.post('/:id/comparisons', async (c) => {
 
   const winner = num(body.winnerId, 1, Number.MAX_SAFE_INTEGER)
   const loser = num(body.loserId, 1, Number.MAX_SAFE_INTEGER)
+
   if (winner === null || loser === null) {
     return c.json({ error: 'winnerId and loserId are required' }, 400)
   }
+
   const source = body.source === 'find_similar' ? 'find_similar' : 'ab'
 
   const res = await recordComparison(id, winner, loser, source)
-  if ('error' in res) return c.json(res, 400)
 
-  return c.json({ ok: true, comparisons: res.comparisons, profileStable: isProfileStable(res.comparisons) })
+  if ('error' in res) {
+    return c.json(res, 400)
+  }
+
+  return c.json({
+    ok: true,
+    comparisons: res.comparisons,
+    profileStable: isProfileStable(res.comparisons),
+  })
 })
 
 /**
@@ -177,15 +217,20 @@ users.post('/:id/comparisons', async (c) => {
  */
 users.post('/:id/pair', async (c) => {
   let body: Record<string, unknown>
+
   try {
     body = (await c.req.json()) as Record<string, unknown>
   } catch {
     return c.json({ error: 'Body must be JSON' }, 400)
   }
+
   const ids = Array.isArray(body.productIds)
     ? body.productIds.filter((v): v is number => typeof v === 'number')
     : []
-  if (ids.length < 2) return c.json({ pair: null })
+
+  if (ids.length < 2) {
+    return c.json({ pair: null })
+  }
 
   const rows = await db
     .selectFrom('products')
@@ -194,7 +239,10 @@ users.post('/:id/pair', async (c) => {
     .execute()
 
   const pair = pickPair(rows)
-  if (!pair) return c.json({ pair: null })
+
+  if (!pair) {
+    return c.json({ pair: null })
+  }
 
   return c.json({
     pair: pair.map((p) => ({

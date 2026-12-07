@@ -39,10 +39,20 @@ export interface JsonLdProduct {
 
 /** `@type` may be a bare string or an array (Madewell emits `['Corporation','Brand',…]`). */
 function hasType(node: unknown, wanted: string): boolean {
-  if (typeof node !== 'object' || node === null) return false
+  if (typeof node !== 'object' || node === null) {
+    return false
+  }
+
   const t = (node as { '@type'?: unknown })['@type']
-  if (typeof t === 'string') return t === wanted
-  if (Array.isArray(t)) return t.includes(wanted)
+
+  if (typeof t === 'string') {
+    return t === wanted
+  }
+
+  if (Array.isArray(t)) {
+    return t.includes(wanted)
+  }
+
   return false
 }
 
@@ -56,19 +66,25 @@ function hasType(node: unknown, wanted: string): boolean {
 export function readJsonLd(blocks: string[], type = 'Product'): JsonLdProduct | null {
   for (const raw of blocks) {
     let parsed: unknown
+
     try {
       parsed = JSON.parse(raw)
     } catch {
       continue // malformed block — the page usually has another
     }
+
     // A block may be a single node, an array of nodes, or an @graph wrapper.
     const candidates: unknown[] = Array.isArray(parsed)
       ? parsed
       : [parsed, ...((parsed as { '@graph'?: unknown[] })?.['@graph'] ?? [])]
 
     const found = candidates.find((c) => hasType(c, type))
-    if (found) return found as JsonLdProduct
+
+    if (found) {
+      return found as JsonLdProduct
+    }
   }
+
   return null
 }
 
@@ -77,13 +93,20 @@ export function jsonLdBlocksFromHtml(html: string): string[] {
   const out: string[] = []
   const re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
   let m: RegExpExecArray | null
-  while ((m = re.exec(html)) !== null) out.push(m[1].trim())
+
+  while ((m = re.exec(html)) !== null) {
+    out.push(m[1].trim())
+  }
+
   return out
 }
 
 /** Normalise `offers` to an array — it is an object for single-variant products. */
 export function offerList(offers: JsonLdProduct['offers']): JsonLdOffer[] {
-  if (!offers) return []
+  if (!offers) {
+    return []
+  }
+
   return Array.isArray(offers) ? offers : [offers]
 }
 
@@ -147,7 +170,9 @@ export function decodeEntities(text: string): string {
 
 /** Strip tags and collapse whitespace. Shared by every HTML-description reader. */
 export function stripHtml(html: string): string {
-  return decodeEntities(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+  return decodeEntities(html.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /**
@@ -157,9 +182,16 @@ export function stripHtml(html: string): string {
  * next character is a delimiter, leaving strings like "95% Cotton /".
  */
 export function extractFibers(text: string | null | undefined): string | null {
-  if (!text) return null
+  if (!text) {
+    return null
+  }
+
   const m = text.match(FIBER_RE)
-  if (!m) return null
+
+  if (!m) {
+    return null
+  }
+
   const cleaned = m[0]
     // The 40-character tail runs past the end of the composition and into
     // whatever copy follows it — origin and care lines, most often.
@@ -167,5 +199,6 @@ export function extractFibers(text: string | null | undefined): string | null {
     .trim()
     .replace(/[\s,;/|·-]+$/, '')
     .trim()
+
   return cleaned || null
 }

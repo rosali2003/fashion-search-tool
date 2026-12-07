@@ -48,8 +48,12 @@ const COMMON_HEADERS = {
  * those ARE the size. So only codes containing a letter are unpadded.
  */
 function unpadSizeCode(raw: string | null | undefined): string | null {
-  if (!raw) return null
+  if (!raw) {
+    return null
+  }
+
   const s = raw.trim().toUpperCase()
+
   return /^0+[A-Z]+$/.test(s) ? s.replace(/^0+/, '') : s
 }
 
@@ -65,13 +69,18 @@ const SKIP_SLUG_RE =
 async function collectProductUrls(limit: number): Promise<string[]> {
   console.log(`Fetching sitemap ${SITEMAP_URL}`)
   const res = await fetch(SITEMAP_URL, { headers: COMMON_HEADERS })
-  if (!res.ok) throw new Error(`sitemap returned HTTP ${res.status}`)
+
+  if (!res.ok) {
+    throw new Error(`sitemap returned HTTP ${res.status}`)
+  }
+
   const xml = await res.text()
 
   const all = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim())
   const urls = all.filter((u) => /\/products\/[^/]+\/\d+\.html$/.test(u) && !SKIP_SLUG_RE.test(u))
 
   console.log(`  ${all.length} sitemap entries, ${urls.length} after filtering`)
+
   return urls.slice(0, limit)
 }
 
@@ -93,9 +102,13 @@ interface ModelFit {
 
 function readModelFit(text: string): ModelFit {
   const m = text.match(MODEL_RE)
-  if (!m) return { heightCm: null, size: null, notes: null }
+
+  if (!m) {
+    return { heightCm: null, size: null, notes: null }
+  }
 
   const sentence = m[0].trim()
+
   return {
     heightCm: parseHeightCm(sentence),
     size: m[1] ? m[1].trim() : null,
@@ -136,31 +149,50 @@ function galleryImages(html: string, styleId: string, preferredColor: string | n
   const urls = [
     ...new Set(
       [...html.matchAll(/https:\/\/media\.thereformation\.com\/image\/upload\/[^"'\\\s)&]+/gi)].map(
-        (m) => m[0]
-      )
+        (m) => m[0],
+      ),
     ),
   ]
 
   const bySegment = new Map<string, string>()
+
   for (const url of urls) {
     const m = url.match(/\/PRD-SFCC\/([^/]+)\/([^/]+)\/(.+)$/)
-    if (!m) continue
+
+    if (!m) {
+      continue
+    }
+
     const [, id, color] = m
     // Drop any `?_s=RAABAB0` cache token. Carried into the rebuilt URL it 404s,
     // because the token is bound to the transform it was issued for.
     const tail = m[3].split('?')[0]
-    if (id !== styleId) continue // another product's shot (recommendations)
-    if (preferredColor && color !== preferredColor) continue // another colourway
+
+    if (id !== styleId) {
+      continue
+    } // another product's shot (recommendations)
+
+    if (preferredColor && color !== preferredColor) {
+      continue
+    } // another colourway
 
     const segment = `${id}/${color}/${tail}`
-    if (bySegment.has(segment)) continue
-    bySegment.set(segment, `https://media.thereformation.com/image/upload/${LARGE_TRANSFORM}/PRD-SFCC/${segment}`)
+
+    if (bySegment.has(segment)) {
+      continue
+    }
+
+    bySegment.set(
+      segment,
+      `https://media.thereformation.com/image/upload/${LARGE_TRANSFORM}/PRD-SFCC/${segment}`,
+    )
   }
 
   // Sort by the .N index so the primary shot comes first.
   return [...bySegment.entries()]
     .sort((a, b) => {
       const n = (s: string) => Number(s.match(/\.(\d+)\./)?.[1] ?? 99)
+
       return n(a[0]) - n(b[0])
     })
     .map(([, url]) => url)
@@ -172,15 +204,20 @@ function galleryImages(html: string, styleId: string, preferredColor: string | n
 async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
   try {
     const res = await fetch(url, { headers: COMMON_HEADERS })
+
     if (!res.ok) {
       console.warn(`  ✗ HTTP ${res.status}`)
+
       return null
     }
+
     const html = await res.text()
 
     const ld = readJsonLd(jsonLdBlocksFromHtml(html), 'Product')
+
     if (!ld?.name) {
       console.warn('  ✗ no Product JSON-LD — page structure may have changed')
+
       return null
     }
 
@@ -192,9 +229,15 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
     // Sold-out products carry a single AggregateOffer with lowprice/highprice
     // and no per-size offers at all, instead of one Offer per size. Reading only
     // `price` left those with a null price and no sizes.
-    const aggregate = offers[0] as { lowprice?: string; lowPrice?: string; highprice?: string; highPrice?: string } | undefined
+    const aggregate = offers[0] as
+      | { lowprice?: string; lowPrice?: string; highprice?: string; highPrice?: string }
+      | undefined
     const rawPrice =
-      offers[0]?.price ?? aggregate?.lowprice ?? aggregate?.lowPrice ?? aggregate?.highprice ?? aggregate?.highPrice
+      offers[0]?.price ??
+      aggregate?.lowprice ??
+      aggregate?.lowPrice ??
+      aggregate?.highprice ??
+      aggregate?.highPrice
     const priceCents = rawPrice !== undefined ? parsePrice(String(rawPrice)) : null
 
     // Sizes are zero-padded: numeric US dress sizes (000, 002 …), which
@@ -213,8 +256,10 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
     // this row represents. Fall back to unfiltered if it is missing.
     const ldImage = Array.isArray(ld.image) ? ld.image[0] : ld.image
     const imageUrls = galleryImages(html, styleId, ldImage ? assetColor(ldImage) : null)
+
     if (imageUrls.length === 0) {
       console.warn(`  ! no gallery image matched style id ${styleId} — skipping`)
+
       return null
     }
 
@@ -229,6 +274,7 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
     // them — the vision pass and the style tiles both need a photo.
     if (localPaths.length === 0) {
       console.warn('  ! every image 404d (discontinued colourway) — skipping')
+
       return null
     }
 
@@ -249,6 +295,7 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
     }
   } catch (e) {
     console.warn(`  ✗ Failed to scrape ${url}: ${e}`)
+
     return null
   }
 }
@@ -258,22 +305,26 @@ async function scrapeProductPage(url: string): Promise<ScrapedProduct | null> {
 async function run() {
   console.log('Reformation scraper starting (sitemap + JSON-LD mode)...')
   const urls = await collectProductUrls(MAX_PRODUCTS)
+
   if (urls.length === 0) {
     console.error(`No product URLs found — check ${SITEMAP_URL}`)
     process.exit(1)
   }
 
   const products: ScrapedProduct[] = []
+
   for (let i = 0; i < urls.length; i++) {
     console.log(`\n[${i + 1}/${urls.length}] ${urls[i]}`)
     const product = await scrapeProductPage(urls[i])
+
     if (product) {
       products.push(product)
       console.log(
         `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, ` +
-          `model ${product.model_height_cm ?? '?'}cm/${product.model_size ?? '?'}, material: ${product.material ?? 'n/a'}`
+          `model ${product.model_height_cm ?? '?'}cm/${product.model_size ?? '?'}, material: ${product.material ?? 'n/a'}`,
       )
     }
+
     await sleep(400)
   }
 

@@ -10,6 +10,7 @@ import path from 'node:path'
 import dotenv from 'dotenv'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+
 dotenv.config({ path: path.join(REPO_ROOT, '.env') })
 
 import pg from 'pg'
@@ -81,9 +82,7 @@ const pool = new pg.Pool({
  * really is down that attempt fails at the request, where the error belongs.
  */
 pool.on('error', (err) => {
-  console.error(
-    JSON.stringify({ level: 'error', stage: 'pg_pool', message: err.message }),
-  )
+  console.error(JSON.stringify({ level: 'error', stage: 'pg_pool', message: err.message }))
 })
 
 export const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) })

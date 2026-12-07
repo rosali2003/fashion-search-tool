@@ -71,13 +71,18 @@ const COMMON_HEADERS = {
 async function collectProductUrls(limit: number): Promise<string[]> {
   console.log(`Fetching sitemap ${SITEMAP_URL}`)
   const res = await fetch(SITEMAP_URL, { headers: COMMON_HEADERS })
-  if (!res.ok) throw new Error(`sitemap returned HTTP ${res.status}`)
+
+  if (!res.ok) {
+    throw new Error(`sitemap returned HTTP ${res.status}`)
+  }
+
   const xml = await res.text()
 
   const all = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim())
   const urls = all.filter((u) => /\/us-en\/product\//.test(u) && !SKIP_SLUG_RE.test(u))
 
   console.log(`  ${all.length} sitemap entries, ${urls.length} clothing product URLs`)
+
   return urls.slice(0, limit)
 }
 
@@ -86,13 +91,16 @@ async function collectProductUrls(limit: number): Promise<string[]> {
 async function attach(): Promise<Browser> {
   try {
     const res = await fetch(`${CDP_ENDPOINT}/json/version`, { signal: AbortSignal.timeout(4000) })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`)
+    }
   } catch {
     console.error(
       `\nNo Chrome listening on ${CDP_ENDPOINT}.\n\n` +
         'Quit Chrome, then relaunch it with the debugging port open:\n\n' +
         '  /Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --remote-debugging-port=9222\n\n' +
-        'then run this scraper again.\n'
+        'then run this scraper again.\n',
     )
     process.exit(1)
   }
@@ -101,11 +109,14 @@ async function attach(): Promise<Browser> {
   // fails with "Browser context management is not supported" — which says
   // nothing about the actual cause. Check first and say the useful thing.
   try {
-    const targets = (await (await fetch(`${CDP_ENDPOINT}/json/list`, { signal: AbortSignal.timeout(4000) })).json()) as unknown[]
+    const targets = (await (
+      await fetch(`${CDP_ENDPOINT}/json/list`, { signal: AbortSignal.timeout(4000) })
+    ).json()) as unknown[]
+
     if (!Array.isArray(targets) || targets.length === 0) {
       console.error(
         `\nChrome is listening on ${CDP_ENDPOINT} but has no open tab.\n` +
-          'Open any tab in that window, then run this scraper again.\n'
+          'Open any tab in that window, then run this scraper again.\n',
       )
       process.exit(1)
     }
@@ -144,6 +155,7 @@ async function navigateViaUi(currentUrl: string, targetUrl: string): Promise<voi
     end tell`
 
   const { stdout } = await execFileAsync('osascript', ['-e', script])
+
   if (stdout.trim() === 'not-found') {
     throw new Error(`could not find the tab at ${currentUrl} to navigate`)
   }
@@ -152,23 +164,39 @@ async function navigateViaUi(currentUrl: string, targetUrl: string): Promise<voi
 /** DataDome's interstitial: the title is the bare domain and the body is empty. */
 async function isBlocked(page: Page): Promise<boolean> {
   const title = await page.title().catch(() => '')
-  if (!/^sezane\.com$/i.test(title.trim())) return false
+
+  if (!/^sezane\.com$/i.test(title.trim())) {
+    return false
+  }
+
   const len = await page.evaluate(() => document.body.innerText.trim().length).catch(() => 0)
+
   return len === 0
 }
 
 /** Poll until the tab has settled on the target URL with content rendered. */
 async function waitForLoad(page: Page, targetUrl: string, timeoutMs = 25000): Promise<boolean> {
   const deadline = Date.now() + timeoutMs
+
   while (Date.now() < deadline) {
     await sleep(1000)
     const url = page.url()
-    if (!url.startsWith(targetUrl.split('?')[0])) continue
+
+    if (!url.startsWith(targetUrl.split('?')[0])) {
+      continue
+    }
+
     const ready = await page
-      .evaluate(() => document.readyState === 'complete' && document.body.innerText.trim().length > 200)
+      .evaluate(
+        () => document.readyState === 'complete' && document.body.innerText.trim().length > 200,
+      )
       .catch(() => false)
-    if (ready) return true
+
+    if (ready) {
+      return true
+    }
   }
+
   return false
 }
 
@@ -216,11 +244,11 @@ async function extract(page: Page): Promise<Extracted> {
     // subtrees leaves the real picker
     // (ul.sticky-switch-size-dropdown > li.c-switch__item).
     sizes: Array.from(
-      document.querySelectorAll('[class*="size" i] button, [class*="size" i] li, [data-size]')
+      document.querySelectorAll('[class*="size" i] button, [class*="size" i] li, [data-size]'),
     )
       .filter(
         (e) =>
-          !e.closest('[class*="quickshop" i], [class*="card-product" i], [class*="recommend" i]')
+          !e.closest('[class*="quickshop" i], [class*="card-product" i], [class*="recommend" i]'),
       )
       .map((e) => e.getAttribute('data-size') ?? e.textContent?.trim() ?? '')
       .filter(Boolean),
@@ -233,12 +261,16 @@ async function extract(page: Page): Promise<Extracted> {
         Array.from(document.querySelectorAll('img'))
           .map((i) => i.currentSrc || i.src || i.getAttribute('data-src') || '')
           .filter((s) => {
-            if (!/media\.sezane\.com/.test(s) || !/\.(jpe?g|png|webp)/i.test(s)) return false
+            if (!/media\.sezane\.com/.test(s) || !/\.(jpe?g|png|webp)/i.test(s)) {
+              return false
+            }
+
             const w = Number(s.match(/[,/]w_(\d+)/)?.[1] ?? 0)
             const h = Number(s.match(/[,/]h_(\d+)/)?.[1] ?? 0)
+
             return w > 0 && h > w // portrait only
-          })
-      )
+          }),
+      ),
     ),
     bodyText: document.body.innerText,
     // innerText omits collapsed content, and Sézane keeps the fibre composition
@@ -248,6 +280,7 @@ async function extract(page: Page): Promise<Extracted> {
   }))
 
   const offers = offerList(ld?.offers)
+
   return {
     name: decodeEntities(ld?.name?.trim() || dom.h1).trim(),
     description: ld?.description ? stripHtml(ld.description) : dom.description || null,
@@ -274,26 +307,39 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
     await navigateViaUi(page.url(), url)
 
     if (!(await waitForLoad(page, url))) {
-      if (await isBlocked(page)) throw new Error('DATADOME_BLOCK')
+      if (await isBlocked(page)) {
+        throw new Error('DATADOME_BLOCK')
+      }
+
       console.warn('  ✗ page did not finish loading — skipping')
+
       return null
     }
-    if (await isBlocked(page)) throw new Error('DATADOME_BLOCK')
+
+    if (await isBlocked(page)) {
+      throw new Error('DATADOME_BLOCK')
+    }
 
     const data = await extract(page)
+
     if (!data.name) {
       console.warn('  ✗ no product name — markup may have changed')
+
       return null
     }
+
     if (data.images.length === 0) {
       console.warn('  ✗ no product images — skipping')
+
       return null
     }
 
     const slug = url.split('/product/')[1]?.replace(/\//g, '-') ?? 'product'
     const localPaths = await downloadImages(data.images, BRAND, slug, url)
+
     if (localPaths.length === 0) {
       console.warn('  ✗ no image downloaded — skipping')
+
       return null
     }
 
@@ -313,8 +359,12 @@ async function scrapeProductPage(page: Page, url: string): Promise<ScrapedProduc
       size_range: data.sizes,
     }
   } catch (e) {
-    if (e instanceof Error && e.message === 'DATADOME_BLOCK') throw e
+    if (e instanceof Error && e.message === 'DATADOME_BLOCK') {
+      throw e
+    }
+
     console.warn(`  ✗ Failed to scrape ${url}: ${e}`)
+
     return null
   }
 }
@@ -329,6 +379,7 @@ async function run() {
 
   console.log('Sezane scraper starting (CDP attach + UI navigation)...')
   const urls = await collectProductUrls(MAX_PRODUCTS)
+
   if (urls.length === 0) {
     console.error(`No product URLs found — check ${SITEMAP_URL}`)
     process.exit(1)
@@ -336,6 +387,7 @@ async function run() {
 
   const browser = await attach()
   const context = browser.contexts()[0]
+
   if (!context) {
     console.error('Attached to Chrome but it has no browsing context — open a window and retry.')
     process.exit(1)
@@ -347,6 +399,7 @@ async function run() {
   // sezane.com, so it is unaffected.
   const page = await context.newPage()
   const sentinel = `about:blank#ink-sezane-${process.pid}`
+
   await page.goto(sentinel).catch(() => {})
 
   const products: ScrapedProduct[] = []
@@ -361,19 +414,25 @@ async function run() {
     console.log('Warming up on the homepage to clear the DataDome challenge...')
     await navigateViaUi(page.url(), `${BASE_URL}/us-en`)
     await waitForLoad(page, `${BASE_URL}/us-en`, 30000)
-    if (await isBlocked(page)) throw new Error('DATADOME_BLOCK')
+
+    if (await isBlocked(page)) {
+      throw new Error('DATADOME_BLOCK')
+    }
+
     console.log('  cleared.')
     await randomDelay(2000, 4000)
 
     for (let i = 0; i < urls.length; i++) {
       console.log(`\n[${i + 1}/${urls.length}] ${urls[i]}`)
       const product = await scrapeProductPage(page, urls[i])
+
       if (product) {
         products.push(product)
         console.log(
-          `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, material: ${product.material ?? 'n/a'}`
+          `  ✓ ${product.name} — ${product.image_urls.length} images, ${product.size_range?.length ?? 0} sizes, material: ${product.material ?? 'n/a'}`,
         )
       }
+
       await randomDelay(2500, 5000)
     }
   } catch (e) {
@@ -382,7 +441,7 @@ async function run() {
         '\nDataDome is blocking this session.\n' +
           'Load https://www.sezane.com/us-en manually in that Chrome window, clear the\n' +
           'challenge, and run again. If it keeps happening, DataDome has likely started\n' +
-          'detecting the CDP attachment and this approach no longer works.\n'
+          'detecting the CDP attachment and this approach no longer works.\n',
       )
     } else {
       throw e
