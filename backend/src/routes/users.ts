@@ -8,8 +8,16 @@ import {
   loadPreferences,
   knownBrands,
   recordComparison,
+  recordComparisons,
+  onboardingPairCandidates,
   pickPair,
+  type ComparisonPick,
 } from '../preferences/repository.js'
+import {
+  pickOnboardingPairs,
+  ONBOARDING_PAIRS,
+  MAX_ONBOARDING_PICKS,
+} from '../preferences/onboardingPairs.js'
 import { imageUrlFor } from './imageUrl.js'
 import { isProfileStable, STABLE_AFTER_COMPARISONS } from '../preferences/elo.js'
 import {
@@ -51,6 +59,55 @@ const num = (v: unknown, lo: number, hi: number): number | null => {
 const manyOf = (allowed: readonly string[], v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && allowed.includes(x)) : []
 
+/** A product as the Compare UI shows it, in the post-search card and in onboarding. */
+function toPairItem(p: {
+  id: number
+  brand: string
+  name: string
+  price_cents: number | null
+  image_hashes: string[]
+  material_clean: string | null
+}) {
+  return {
+    id: p.id,
+    brand: p.brand,
+    name: p.name,
+    price_cents: p.price_cents,
+    material_badge: p.material_clean?.split(',')[0]?.trim() ?? null,
+    image_url: imageUrlFor(p.image_hashes),
+  }
+}
+
+/**
+ * Onboarding picks, sent with the profile.
+ *
+ * Capped, and validated as positive integers. Product existence is checked by
+ * `recordComparisons`, which drops picks it cannot resolve.
+ */
+function parsePicks(v: unknown): ComparisonPick[] {
+  if (!Array.isArray(v)) {
+    return []
+  }
+
+  return v
+    .map((p) => {
+      const o = (p ?? {}) as Record<string, unknown>
+
+      return {
+        winnerId: num(o.winnerId, 1, Number.MAX_SAFE_INTEGER),
+        loserId: num(o.loserId, 1, Number.MAX_SAFE_INTEGER),
+      }
+    })
+    .filter(
+      (p): p is ComparisonPick =>
+        p.winnerId !== null &&
+        p.loserId !== null &&
+        Number.isInteger(p.winnerId) &&
+        Number.isInteger(p.loserId),
+    )
+    .slice(0, MAX_ONBOARDING_PICKS)
+}
+
 /** The onboarding vocabulary, so the frontend never hardcodes it. */
 users.get('/options', async (c) => {
   return c.json({
@@ -66,6 +123,29 @@ users.get('/options', async (c) => {
     aesthetics: AESTHETICS,
     stableAfterComparisons: STABLE_AFTER_COMPARISONS,
   })
+})
+
+/**
+ * Pairs for the onboarding A/B step, drawn from the catalog.
+ *
+ * Public and registered before `requireOwner`: the shopper has no profile yet.
+ * It reads only catalog data, and the answers it takes (brands, price) only bias
+ * which products are paired.
+ */
+users.post('/onboarding-pairs', async (c) => {
+  const body = (await readObject(c)) ?? {}
+  const selectedBrands = Array.isArray(body.selectedBrands)
+    ? body.selectedBrands.filter((b): b is string => typeof b === 'string')
+    : []
+
+  const candidates = await onboardingPairCandidates({
+    priceMinCents: num(body.priceMinCents, 0, 1_000_000),
+    priceMaxCents: num(body.priceMaxCents, 0, 1_000_000),
+    minimum: ONBOARDING_PAIRS * 4,
+  })
+  const pairs = pickOnboardingPairs(candidates, { selectedBrands })
+
+  return c.json({ pairs: pairs.map((pair) => pair.map(toPairItem)) })
 })
 
 function parseOnboarding(body: Record<string, unknown>) {
@@ -100,14 +180,25 @@ users.post('/', async (c) => {
   }
 
   const session = await currentSession(c)
+  // Applied after the answers are saved, so the picks adjust the priors the
+  // questionnaire just set rather than being overwritten by them.
+  const picks = parsePicks(body.comparisons)
 
   if (session) {
     await updatePreferences(session.user_id, parseOnboarding(body))
+
+    if (picks.length > 0) {
+      await recordComparisons(session.user_id, picks, 'onboarding')
+    }
 
     return c.json({ userId: session.user_id })
   }
 
   const { userId } = await createUser(parseOnboarding(body))
+
+  if (picks.length > 0) {
+    await recordComparisons(userId, picks, 'onboarding')
+  }
 
   await issueSession(c, userId)
 
@@ -245,14 +336,7 @@ users.post('/:id/pair', async (c) => {
   }
 
   return c.json({
-    pair: pair.map((p) => ({
-      id: p.id,
-      brand: p.brand,
-      name: p.name,
-      price_cents: p.price_cents,
-      material_badge: p.material_clean?.split(',')[0]?.trim() ?? null,
-      image_url: imageUrlFor(p.image_hashes),
-    })),
+    pair: pair.map(toPairItem),
   })
 })
 

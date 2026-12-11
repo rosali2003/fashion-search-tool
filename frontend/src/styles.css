@@ -984,3 +984,38 @@ button {
     padding: 32px 18px;
   }
 }
+
+/* ---------- onboarding pairs --------------------------------------------- */
+
+.compare__pair--large {
+  max-width: 560px;
+}
+.compare__opt[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.compare__opt:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.compare__noimg {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  color: var(--faint);
+  font-size: var(--t-small);
+}
+.pairstep__count {
+  font-size: var(--t-small);
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.pairstep__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+.pairstep__done p {
+  margin: 0 0 8px;
+}

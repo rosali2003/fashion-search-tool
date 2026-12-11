@@ -1,3 +1,4 @@
+import { sql } from 'kysely'
 import { db } from '../db/index.js'
 import type { UserPreferences } from './affinity.js'
 import {
@@ -8,6 +9,7 @@ import {
   applyComparison,
   replay,
 } from './elo.js'
+import { ONBOARDING_CATEGORIES, EXCLUDED_SUBCATEGORIES, garmentGroup } from './onboardingPairs.js'
 import { seedPreferenceDict, SILHOUETTE_TO_CATALOG, MATERIAL_TO_CATALOG } from './options.js'
 
 /** Brands currently in the catalog, for seeding brand priors. */
@@ -196,38 +198,57 @@ export async function updatePreferences(userId: string, input: OnboardingInput):
     .execute()
 }
 
-async function sideOf(productId: number): Promise<ComparisonSide | null> {
-  const row = await db
-    .selectFrom('products')
-    .select(['brand', 'primary_fiber', 'silhouette'])
-    .where('id', '=', productId)
-    .executeTakeFirst()
+/** Comparison sides for a set of products, keyed by id. Unknown ids are absent. */
+async function sidesOf(productIds: number[]): Promise<Map<number, ComparisonSide>> {
+  if (productIds.length === 0) {
+    return new Map()
+  }
 
-  return row ?? null
+  const rows = await db
+    .selectFrom('products')
+    .select(['id', 'brand', 'primary_fiber', 'silhouette'])
+    .where('id', 'in', productIds)
+    .execute()
+
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      { brand: r.brand, primary_fiber: r.primary_fiber, silhouette: r.silhouette },
+    ]),
+  )
+}
+
+export type ComparisonSource = 'ab' | 'find_similar' | 'onboarding'
+
+export interface ComparisonPick {
+  winnerId: number
+  loserId: number
 }
 
 /**
- * Record a comparison and fold it into the derived scores.
+ * Record comparisons and fold them into the derived scores, in order.
  *
- * The log write and the projection update are one transaction: a log entry
+ * The log writes and the projection update are one transaction: a log entry
  * without its score update would silently diverge the two, and the divergence
  * would only surface much later as a replay mismatch.
+ *
+ * Picks naming an unknown product, or the same product on both sides, are
+ * dropped rather than failing the batch. Onboarding sends its picks with the
+ * profile, and a product delisted mid-questionnaire should cost that one pick,
+ * not the whole profile. `applied` says how many survived.
  */
-export async function recordComparison(
+export async function recordComparisons(
   userId: string,
-  winnerId: number,
-  loserId: number,
-  source: 'ab' | 'find_similar' = 'ab',
-): Promise<{ comparisons: number } | { error: string }> {
-  if (winnerId === loserId) {
-    return { error: 'winner and loser must differ' }
-  }
+  picks: ComparisonPick[],
+  source: ComparisonSource,
+): Promise<{ comparisons: number; applied: number } | { error: string }> {
+  const sides = await sidesOf([...new Set(picks.flatMap((p) => [p.winnerId, p.loserId]))])
+  const resolved = picks.flatMap((p) => {
+    const winner = sides.get(p.winnerId)
+    const loser = sides.get(p.loserId)
 
-  const [winner, loser] = await Promise.all([sideOf(winnerId), sideOf(loserId)])
-
-  if (!winner || !loser) {
-    return { error: 'unknown product' }
-  }
+    return p.winnerId !== p.loserId && winner && loser ? [{ ...p, winner, loser }] : []
+  })
 
   const prefs = await db
     .selectFrom('user_preferences')
@@ -239,18 +260,29 @@ export async function recordComparison(
     return { error: 'unknown user' }
   }
 
+  if (resolved.length === 0) {
+    return { comparisons: prefs.comparisons_count, applied: 0 }
+  }
+
   const dims: Dimensions = {
     brand_scores: prefs.brand_scores as Record<string, number>,
     material_pref: prefs.material_pref as Record<string, number>,
     silhouette_pref: prefs.silhouette_pref as Record<string, number>,
   }
-  const next = applyComparison(dims, winner, loser)
-  const comparisons = prefs.comparisons_count + 1
+  const next = resolved.reduce((d, r) => applyComparison(d, r.winner, r.loser), dims)
+  const comparisons = prefs.comparisons_count + resolved.length
 
   await db.transaction().execute(async (trx) => {
     await trx
       .insertInto('ab_comparisons')
-      .values({ user_id: userId, winner_product_id: winnerId, loser_product_id: loserId, source })
+      .values(
+        resolved.map((r) => ({
+          user_id: userId,
+          winner_product_id: r.winnerId,
+          loser_product_id: r.loserId,
+          source,
+        })),
+      )
       .execute()
     await trx
       .updateTable('user_preferences')
@@ -265,7 +297,90 @@ export async function recordComparison(
       .execute()
   })
 
-  return { comparisons }
+  return { comparisons, applied: resolved.length }
+}
+
+/** Record a single comparison. Unlike the batch form, a bad pick is an error. */
+export async function recordComparison(
+  userId: string,
+  winnerId: number,
+  loserId: number,
+  source: ComparisonSource = 'ab',
+): Promise<{ comparisons: number } | { error: string }> {
+  if (winnerId === loserId) {
+    return { error: 'winner and loser must differ' }
+  }
+
+  const res = await recordComparisons(userId, [{ winnerId, loserId }], source)
+
+  if ('error' in res) {
+    return res
+  }
+
+  if (res.applied === 0) {
+    return { error: 'unknown product' }
+  }
+
+  return { comparisons: res.comparisons }
+}
+
+/**
+ * Catalog products eligible for onboarding pairs: active, photographed, in an
+ * everyday clothing category, with at least one of the two attributes ELO learns besides brand.
+ *
+ * The price range is applied when it still leaves enough to pair; otherwise it
+ * is dropped, because eight pairs from the wider catalog teach more than two
+ * pairs from inside a narrow budget.
+ */
+export async function onboardingPairCandidates(opts: {
+  priceMinCents?: number | null
+  priceMaxCents?: number | null
+  minimum: number
+}) {
+  const base = db
+    .selectFrom('products')
+    .select([
+      'id',
+      'brand',
+      'name',
+      'price_cents',
+      'image_hashes',
+      'material_clean',
+      'category',
+      'subcategory',
+      'primary_fiber',
+      'silhouette',
+    ])
+    .where('is_active', '=', true)
+    .where('category', 'in', [...ONBOARDING_CATEGORIES])
+    .where((eb) =>
+      eb.or([
+        eb('subcategory', 'is', null),
+        eb('subcategory', 'not in', [...EXCLUDED_SUBCATEGORIES]),
+      ]),
+    )
+    .where(sql<number>`cardinality(image_hashes)`, '>', 0)
+    .where((eb) => eb.or([eb('primary_fiber', 'is not', null), eb('silhouette', 'is not', null)]))
+
+  const narrow = (q: typeof base) => {
+    let out = q
+
+    if (opts.priceMinCents != null) {
+      out = out.where('price_cents', '>=', opts.priceMinCents)
+    }
+
+    if (opts.priceMaxCents != null) {
+      out = out.where('price_cents', '<=', opts.priceMaxCents)
+    }
+
+    return out
+  }
+
+  const priced = opts.priceMinCents != null || opts.priceMaxCents != null
+  const rows = priced ? await narrow(base).execute() : await base.execute()
+  const usable = rows.length >= opts.minimum ? rows : await base.execute()
+
+  return usable.map((r) => ({ ...r, group: garmentGroup(r.category as string, r.subcategory) }))
 }
 
 /**

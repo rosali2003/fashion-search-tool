@@ -108,4 +108,6 @@ export interface OnboardingInput {
   materialPrefs?: string[]
   /** Q5. */
   styleCluster?: string | null
+  /** Picks from the onboarding A/B step, applied after the answers above. */
+  comparisons?: { winnerId: number; loserId: number }[]
 }

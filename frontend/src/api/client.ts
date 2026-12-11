@@ -118,6 +118,24 @@ export async function createUser(input: OnboardingInput): Promise<string> {
   return userId
 }
 
+/** Catalog pairs for the onboarding A/B step, biased by the answers so far. */
+export async function fetchOnboardingPairs(
+  input: Pick<OnboardingInput, 'selectedBrands' | 'priceMinCents' | 'priceMaxCents'>,
+): Promise<PairItem[][]> {
+  const res = await fetch('/api/users/onboarding-pairs', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      selectedBrands: input.selectedBrands ?? [],
+      priceMinCents: input.priceMinCents ?? null,
+      priceMaxCents: input.priceMaxCents ?? null,
+    }),
+  })
+  const { pairs } = await json<{ pairs: PairItem[][] }>(res)
+
+  return pairs.filter((p) => p.length === 2)
+}
+
 export async function fetchProfile(userId: string): Promise<Profile> {
   return json<Profile>(await fetch(`/api/users/${userId}`))
 }
