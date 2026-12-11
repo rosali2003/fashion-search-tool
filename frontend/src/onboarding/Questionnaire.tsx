@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { createUser } from '../api/client.js'
+import { useCallback, useState } from 'react'
+import { createUser, fetchOnboardingPairs } from '../api/client.js'
 import type { OnboardingInput, OnboardingOptions } from '../api/types.js'
 import { silhouetteArt, aestheticArt, silhouetteGloss, aestheticGloss } from './StyleTiles.js'
+import { PairStep, emptyPairState, picksFrom, type PairState } from './PairStep.js'
 
 /**
  * Onboarding.
@@ -22,13 +23,25 @@ import { silhouetteArt, aestheticArt, silhouetteGloss, aestheticGloss } from './
  * and a single long scroll reads as a wall to escape rather than a short
  * conversation to finish.
  *
+ * The A/B step follows the brand question so its pairs can lean on the brands
+ * just selected. Its picks travel with the profile and are applied server-side
+ * after the answers, as adjustments to the priors those answers set.
+ *
  * Everything is skippable. Search works anonymously and a partial profile is
  * still useful, because unanswered dimensions score neutral rather than zero.
  */
 
-type StepId = 'silhouette' | 'material' | 'price' | 'brands' | 'aesthetic' | 'body'
+type StepId = 'silhouette' | 'material' | 'price' | 'brands' | 'compare' | 'aesthetic' | 'body'
 
-const STEPS: StepId[] = ['silhouette', 'material', 'price', 'brands', 'aesthetic', 'body']
+const STEPS: StepId[] = [
+  'silhouette',
+  'material',
+  'price',
+  'brands',
+  'compare',
+  'aesthetic',
+  'body',
+]
 
 export function Questionnaire({
   options,
@@ -50,6 +63,7 @@ export function Questionnaire({
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [ab, setAb] = useState<PairState>(emptyPairState)
 
   const set = <K extends keyof OnboardingInput>(k: K, v: OnboardingInput[K]) =>
     setInput((p) => ({ ...p, [k]: v }))
@@ -65,13 +79,57 @@ export function Questionnaire({
     (input[key] ?? []).includes(v)
 
   const last = step === STEPS.length - 1
+  const current = STEPS[step]
+
+  // Pairs are fetched once, from the Continue that first reaches the step.
+  // Going back and changing brands afterwards keeps the pairs already shown, so
+  // earlier picks stay valid.
+  function loadPairs() {
+    setAb((s) => ({ ...s, status: 'loading' }))
+    fetchOnboardingPairs(input)
+      .then((pairs) => setAb({ status: 'ready', pairs, index: 0, winners: {} }))
+      .catch(() => setAb((s) => ({ ...s, status: 'error' })))
+  }
+
+  const pickPair = useCallback(
+    (winnerId: number) =>
+      setAb((s) =>
+        s.index >= s.pairs.length
+          ? s
+          : { ...s, winners: { ...s.winners, [s.index]: winnerId }, index: s.index + 1 },
+      ),
+    [],
+  )
+
+  const skipPair = useCallback(
+    () =>
+      setAb((s) => {
+        if (s.index >= s.pairs.length) {
+          return s
+        }
+
+        const winners = { ...s.winners }
+
+        delete winners[s.index]
+
+        return { ...s, winners, index: s.index + 1 }
+      }),
+    [],
+  )
+
+  const previousPair = useCallback(
+    () => setAb((s) => ({ ...s, index: Math.max(0, s.index - 1) })),
+    [],
+  )
 
   async function submit() {
     setSaving(true)
     setError(null)
 
     try {
-      onDone(await createUser(input))
+      const comparisons = picksFrom(ab)
+
+      onDone(await createUser(comparisons.length > 0 ? { ...input, comparisons } : input))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save your profile')
       setSaving(false)
@@ -82,11 +140,13 @@ export function Questionnaire({
     if (last) {
       void submit()
     } else {
+      if (STEPS[step + 1] === 'compare' && (ab.status === 'idle' || ab.status === 'error')) {
+        loadPairs()
+      }
+
       setStep((s) => s + 1)
     }
   }
-
-  const current = STEPS[step]
 
   return (
     <div className="gate">
@@ -236,6 +296,17 @@ export function Questionnaire({
                   </button>
                 ))}
               </div>
+            </>
+          )}
+
+          {current === 'compare' && (
+            <>
+              <h2 className="step__q">Which would you rather wear?</h2>
+              <p className="step__hint">
+                Tap the one you prefer. Each pick nudges how brands, fabrics and cuts rank for you.
+                Skip any pair you feel nothing about — a skip records nothing.
+              </p>
+              <PairStep state={ab} onPick={pickPair} onSkip={skipPair} onBack={previousPair} />
             </>
           )}
 
