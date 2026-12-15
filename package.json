@@ -14,6 +14,7 @@
     "scrape:reformation": "pnpm --filter scrapers scrape:reformation",
     "scrape:madewell": "pnpm --filter scrapers scrape:madewell",
     "scrape:sezane": "pnpm --filter scrapers scrape:sezane",
+    "scrape:quince": "pnpm --filter scrapers scrape:quince",
     "scrape:all": "pnpm --filter scrapers scrape:all",
     "refresh": "tsx scripts/refresh.ts",
     "sync:images": "tsx --env-file-if-exists=.env scripts/sync-images-to-r2.ts",

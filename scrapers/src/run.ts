@@ -26,6 +26,7 @@ const ALL_BRANDS = [
   'skims',
   'reformation',
   'madewell',
+  'quince',
 ] as const
 
 type Brand = (typeof ALL_BRANDS)[number]

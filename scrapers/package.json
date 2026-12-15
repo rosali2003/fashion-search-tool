@@ -12,6 +12,7 @@
     "scrape:reformation": "tsx src/reformation.ts",
     "scrape:madewell": "tsx src/madewell.ts",
     "scrape:sezane": "tsx src/sezane.ts",
+    "scrape:quince": "tsx src/quince.ts",
     "scrape:all": "tsx src/run.ts",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"

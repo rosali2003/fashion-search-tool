@@ -123,7 +123,7 @@ export interface CallToolOptions {
    */
   model?: string
   /** Override the model's default reasoning effort for this call. */
-  reasoningEffort?: 'minimal' | 'low' | 'medium' | 'high'
+  reasoningEffort?: 'none' | 'minimal' | 'low' | 'medium' | 'high'
   /**
    * Per-request retry count.
    *

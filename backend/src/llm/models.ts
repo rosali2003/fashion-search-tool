@@ -44,7 +44,10 @@ export interface ModelSpec {
    * thinking might genuinely help; that is an experiment for the eval harness,
    * not an assumption. Undefined for non-reasoning models.
    */
-  reasoningEffort?: 'minimal' | 'low' | 'medium' | 'high'
+  //
+  // The 5.4 generation dropped 'minimal' (400: "does not support 'minimal'") and
+  // starts at 'none', which plays the same role here.
+  reasoningEffort?: 'none' | 'minimal' | 'low' | 'medium' | 'high'
 }
 
 export const MODELS: Record<string, ModelSpec> = {
@@ -94,7 +97,7 @@ export const MODELS: Record<string, ModelSpec> = {
     outputPerMtok: 1.25,
     vision: true,
     supportsTemperature: false,
-    reasoningEffort: 'minimal',
+    reasoningEffort: 'none',
   },
   'gpt-5.4-mini': {
     provider: 'openai',
@@ -102,7 +105,7 @@ export const MODELS: Record<string, ModelSpec> = {
     outputPerMtok: 4.5,
     vision: true,
     supportsTemperature: false,
-    reasoningEffort: 'minimal',
+    reasoningEffort: 'none',
   },
   'gpt-5': {
     provider: 'openai',
@@ -127,7 +130,12 @@ export const MODELS: Record<string, ModelSpec> = {
  * only stage doing real judgement, and it is the one to check with
  * `pnpm eval -- --full --repeat 3` before trusting.
  */
-export const DEFAULT_MODEL = 'gpt-5-nano'
+//
+// gpt-5-nano and gpt-5-mini were retired by OpenAI (calls return 404
+// "deprecated"), so the defaults moved to the 5.4 generation of the same tiers.
+// The measurements in these comments were taken on the older models; re-run the
+// eval before assuming they still hold.
+export const DEFAULT_MODEL = 'gpt-5.4-nano'
 
 /**
  * Stages can run different models, because they are different problems.
@@ -163,8 +171,8 @@ const STAGE_DEFAULTS: Partial<Record<Stage, string>> = {
   // Extraction and expansion stay on nano: those are schema-constrained lookups
   // where the enum does the work. Reranking and vision require judgement, and
   // that is what nano does not have.
-  vision: 'gpt-5-mini',
-  rerank: 'gpt-5-mini',
+  vision: 'gpt-5.4-mini',
+  rerank: 'gpt-5.4-mini',
 }
 
 export function modelForStage(stage: Stage): string {
